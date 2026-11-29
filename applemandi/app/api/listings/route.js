@@ -1,6 +1,8 @@
-// app/api/listings/route.js
 import { NextResponse } from 'next/server';
-import { prisma } from '@/lib/prisma';
+import { connectToDatabase } from '@/lib/mongodb';
+import { toApiObject } from '@/lib/mongo-json';
+import Merchant from '@/models/Merchant';
+import Listing from '@/models/Listing';
 
 const PYTHON_ENGINE_URL = process.env.PRICING_ENGINE_URL || 'http://127.0.0.1:8000';
 
@@ -12,70 +14,47 @@ async function fetchModelPrediction(variety, district) {
       body: JSON.stringify({ variety, district }),
       cache: 'no-store',
     });
-
     if (!res.ok) throw new Error(`Model service error: ${res.statusText}`);
     const data = await res.json();
     return data.prediction;
   } catch (err) {
     console.warn('Falling back to default band due to ML service downtime:', err.message);
-    // Graceful degradation fallback
     return { suggestedMinPrice: 70, expectedMedianPrice: 90, suggestedMaxPrice: 110 };
   }
 }
 
 export async function POST(req) {
   try {
+    await connectToDatabase();
     const body = await req.json();
-    const { merchantId, cropType = 'Apple', variety, quantity, unit = 'kg', askingPricePerUnit } = body;
+    const { merchantId, cropType = 'Apple', variety, unit = 'kg' } = body;
+    const quantity = Number(body.quantity);
+    const askingPricePerUnit = Number(body.askingPricePerUnit);
 
-    if (!merchantId || !variety || !quantity || !askingPricePerUnit) {
+    if (!merchantId || !variety || !Number.isFinite(quantity) || quantity <= 0 || !Number.isFinite(askingPricePerUnit) || askingPricePerUnit < 0) {
       return NextResponse.json(
-        { error: 'merchantId, variety, quantity, and asking price are required.' },
+        { error: 'merchantId, variety, a positive quantity, and a valid asking price are required.' },
         { status: 400 }
       );
     }
 
-    // 1. Get merchant's registered district
-    const merchant = await prisma.merchant.findUnique({
-      where: { id: merchantId },
-    });
+    const merchant = await Merchant.findById(merchantId);
+    if (!merchant) return NextResponse.json({ error: 'Merchant not found' }, { status: 404 });
 
-    if (!merchant) {
-      return NextResponse.json({ error: 'Merchant not found' }, { status: 404 });
-    }
-
-    // 2. Call ML regression model for dynamic predictions
     const prediction = await fetchModelPrediction(variety, merchant.district);
     const { suggestedMinPrice, suggestedMaxPrice, expectedMedianPrice } = prediction;
-
-    const price = Number(askingPricePerUnit);
-
-    // 3. Statistical Anomaly Detection:
-    // Outlier if asking price is > 1.4x of 90th percentile or < 0.6x of 10th percentile
-    let status = 'ACTIVE';
-    if (price < suggestedMinPrice * 0.6 || price > suggestedMaxPrice * 1.4) {
-      status = 'FLAGGED_ANOMALY';
-    }
-
-    // 4. Save to Supabase
-    const listing = await prisma.listing.create({
-      data: {
-        merchantId,
-        cropType,
-        variety,
-        quantity: Number(quantity),
-        unit,
-        askingPricePerUnit: price,
-        suggestedMinPrice,
-        suggestedMaxPrice,
-        status,
-      },
+    const status = askingPricePerUnit < suggestedMinPrice * 0.6 || askingPricePerUnit > suggestedMaxPrice * 1.4
+      ? 'FLAGGED_ANOMALY'
+      : 'ACTIVE';
+    const listing = await Listing.create({
+      merchantId, cropType, variety, quantity, unit, askingPricePerUnit,
+      suggestedMinPrice, suggestedMaxPrice, status,
     });
 
     return NextResponse.json(
       {
         success: true,
-        data: listing,
+        data: toApiObject(listing),
         modelDetails: {
           district: merchant.district,
           expectedMedian: expectedMedianPrice,
@@ -87,6 +66,6 @@ export async function POST(req) {
     );
   } catch (error) {
     console.error('Error creating listing:', error);
-    return NextResponse.json({ error: error.message }, { status: 500 });
+    return NextResponse.json({ error: 'Failed to create listing' }, { status: 500 });
   }
 }

@@ -1,41 +1,40 @@
-// app/api/workers/attendance/route.js
 import { NextResponse } from 'next/server';
-import { prisma } from '@/lib/prisma';
+import { connectToDatabase } from '@/lib/mongodb';
+import Attendance from '@/models/Attendance';
+import Worker from '@/models/Worker';
+
+const VALID_STATUSES = new Set(['PRESENT', 'HALF_DAY', 'ABSENT']);
 
 export async function POST(req) {
   try {
+    await connectToDatabase();
     const { date, logs } = await req.json();
-
-    if (!date || !Array.isArray(logs)) {
-      return NextResponse.json(
-        { error: 'date string and logs array are required.' },
-        { status: 400 }
-      );
+    const targetDate = new Date(`${date}T00:00:00.000Z`);
+    if (!date || Number.isNaN(targetDate.getTime()) || !Array.isArray(logs)) {
+      return NextResponse.json({ error: 'date string and logs array are required.' }, { status: 400 });
     }
+    if (logs.some((log) => !log || !log.workerId || !VALID_STATUSES.has(log.status))) {
+      return NextResponse.json({ error: 'Each log requires a workerId and valid attendance status.' }, { status: 400 });
+    }
+    if (logs.length === 0) return NextResponse.json({ success: true, count: 0 });
 
-    const targetDate = new Date(date);
-    targetDate.setHours(0, 0, 0, 0);
-
-    const ops = logs.map((log) =>
-      prisma.attendance.upsert({
-        where: {
-          workerId_date: {
-            workerId: log.workerId,
-            date: targetDate,
-          },
-        },
-        update: { status: log.status },
-        create: {
-          workerId: log.workerId,
-          date: targetDate,
-          status: log.status,
-        },
-      })
+    const workerIds = [...new Set(logs.map(({ workerId }) => workerId))];
+    const existingWorkers = await Worker.countDocuments({ _id: { $in: workerIds } });
+    if (existingWorkers !== workerIds.length) {
+      return NextResponse.json({ error: 'One or more workers were not found.' }, { status: 404 });
+    }
+    await Promise.all(
+      logs.map(({ workerId, status }) =>
+        Attendance.updateOne(
+          { workerId, date: targetDate },
+          { $set: { status }, $setOnInsert: { workerId, date: targetDate } },
+          { upsert: true }
+        )
+      )
     );
-
-    const result = await prisma.$transaction(ops);
-    return NextResponse.json({ success: true, count: result.length });
+    return NextResponse.json({ success: true, count: logs.length });
   } catch (error) {
-    return NextResponse.json({ error: error.message }, { status: 500 });
+    console.error('Attendance save failed:', error);
+    return NextResponse.json({ error: 'Failed to save attendance.' }, { status: 500 });
   }
 }
