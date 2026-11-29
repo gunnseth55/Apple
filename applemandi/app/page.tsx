@@ -26,7 +26,7 @@ export default function Home() {
         <div className='ml-40 mr-40 h-120 py-16'>
           <div className='grid grid-cols-2 gap-4'>
           <div className='bg-amber-100 rounded-2xl'>
-            <div></div>
+            <Link href="/onboarding"><div>Become a merchant</div></Link>
           </div>
           <div className=''>
             <div className='grid grid-rows-3 grid-flow-col gap-4 h-100'>
@@ -78,10 +78,10 @@ export default function Home() {
             <div>
               <h1 className='text-2xl'>For Merchants</h1>
               <div className='flex flex-col'>
-                <Link href='\'>Become a Merchant</Link>
-                <Link href='\'>Manage Listings</Link>
-                <Link href='\'>Pricing Insights</Link>
-                <Link href='\'>Worker Management</Link>
+                <Link href='/onboarding'>Become a Merchant</Link>
+                <Link href='/merchant/listings/new'>Manage Listings</Link>
+                <Link href='/merchant/listings/new'>Pricing Insights</Link>
+                <Link href='/merchant/workers'>Worker Management</Link>
               </div>
             </div>
             <div>

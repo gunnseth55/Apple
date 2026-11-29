@@ -1,4 +1,5 @@
 'use client';
+import Link from "next/link";
 
 import { useState, useEffect } from 'react';
 
@@ -116,13 +117,18 @@ export default function NewListingPage() {
   };
 
   return (
+    <>
+     <div className="absilute left-0 px-10 py-4">
+      <Link href="/">
+      <button className="text-emerald-600">Back</button></Link>
+    </div>
     <main className="min-h-screen bg-stone-50 px-4 py-8 text-stone-900 sm:px-6 sm:py-12">
       <div className="mx-auto max-w-6xl">
         <header className="mb-8 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
           <div>
-            <p className="mb-3 text-xs font-bold uppercase tracking-widest text-emerald-700">
-              AppleMandi / Marketplace
-            </p>
+            <Link href="/merchant/workers"><p className="mb-3 text-xs font-bold uppercase tracking-widest text-emerald-700">
+             Want to manage your workers?
+            </p></Link>
             <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">
               New apple listing
             </h1>
@@ -490,5 +496,6 @@ export default function NewListingPage() {
         </form>
       </div>
     </main>
+    </>
   );
 }

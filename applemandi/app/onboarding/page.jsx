@@ -1,5 +1,5 @@
 'use client';
-
+import Link from "next/link"
 import { useState } from 'react';
 
 export default function MerchantOnboarding() {
@@ -59,11 +59,27 @@ export default function MerchantOnboarding() {
   };
 
   return (
+    <>
+    <div className="absilute left-0 px-10 py-4">
+      <Link href="/">
+      <button className="text-emerald-600">Back</button></Link>
+    </div>
+    <div className="py-10 px-10 absolute right-0">
+     ALREADY A MERCHANT?
+       <Link href="/merchant/listings/new">
+      <p className="p-2 border-2 bg-emerald-600 text-white rounded-sm mb-2 ">Manage your listings here</p>
+      </Link>
+      <Link href="/merchant/workers">
+      <p className="p-2 border-2  bg-emerald-600 text-white rounded-sm mb-2 ">Manage your workers here</p>
+      </Link>
+    </div>
     <div className="w-full max-w-[640px] my-10 mx-auto p-6 font-sans">
       <div className="mb-6">
         <h1 className="text-[28px] font-bold mb-2"> Mandi Merchant Onboarding</h1>
         <p className="text-neutral-500">Register your apple orchard or mandi shop to start listing varieties and tracking workers.</p>
       </div>
+
+     
 
       {statusMessage && (
         <div
@@ -187,7 +203,12 @@ export default function MerchantOnboarding() {
           <p className="my-1 mx-0"><strong>Shop:</strong> {createdMerchant.merchant.shopName}</p>
           <p className="my-1 mx-0"><strong>Merchant ID:</strong> <code className="break-all">{createdMerchant.merchant.id}</code></p>
           <p className="my-1 mx-0"><strong>Location:</strong> {createdMerchant.merchant.district}, {createdMerchant.merchant.state}</p>
-
+          <Link href="/merchant/listings/new">
+          <button
+          className="mt-4 py-2 px-4 bg-[#1f2937] text-white border-0 rounded-md cursor-pointer">
+            Manage Listings
+          </button>
+          </Link>
           <button
             onClick={() => {
               setCreatedMerchant(null);
@@ -208,5 +229,6 @@ export default function MerchantOnboarding() {
         </div>
       )}
     </div>
+    </>
   );
 }

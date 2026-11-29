@@ -1,5 +1,5 @@
 'use client';
-
+import Link from "next/link"
 import { useState, useEffect } from 'react';
 
 export default function WorkerManagementPage() {
@@ -130,6 +130,11 @@ export default function WorkerManagementPage() {
   };
 
   return (
+    <>
+     <div className="absilute left-0 px-10 py-4">
+          <Link href="/">
+          <button className="text-emerald-600">Back</button></Link>
+        </div>
     <div className="w-full max-w-[860px] my-10 mx-auto p-6 font-sans">
       <h1 className="text-[26px] font-bold mb-1"> Worker Operations & Payroll</h1>
       <p className="text-neutral-500 mb-6">Log daily attendance, track wage accruals, and export payroll statements.</p>
@@ -304,5 +309,6 @@ export default function WorkerManagementPage() {
         </div>
       </div>
     </div>
+    </>
   );
 }
