@@ -16,6 +16,12 @@ bun dev
 
 Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
 
+## Merchant profile photo storage
+
+Merchant profile photos are uploaded to Cloudinary. Copy the Cloudinary cloud name, API key, and API secret from your Cloudinary Console into `.env.local` using the variable names in `.env.example`. Add the same variables to your deployment environment. The API secret must remain server-side and must never be prefixed with `NEXT_PUBLIC_`.
+
+MongoDB stores the Cloudinary image URL and asset ID; image bytes stay in Cloudinary. The app requests a 512-pixel delivery image with automatic format and quality optimization.
+
 You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
 
 This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.

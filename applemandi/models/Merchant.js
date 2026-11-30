@@ -6,6 +6,8 @@ const merchantSchema = new mongoose.Schema(
     _id: { type: String, default: randomUUID },
     userId: { type: String, ref: 'User', required: true, unique: true },
     shopName: { type: String, required: true, trim: true },
+    profileImageUrl: { type: String, default: null },
+    profileImagePublicId: { type: String, default: null },
     district: { type: String, required: true, trim: true },
     state: { type: String, required: true, trim: true },
     pincode: { type: String, required: true, trim: true },

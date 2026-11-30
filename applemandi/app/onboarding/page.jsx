@@ -1,6 +1,7 @@
 'use client';
 import Link from "next/link"
-import { useState } from 'react';
+import Image from 'next/image';
+import { useEffect, useState } from 'react';
 
 export default function MerchantOnboarding() {
   const [formData, setFormData] = useState({
@@ -11,8 +12,11 @@ export default function MerchantOnboarding() {
     state: 'Himachal Pradesh',
     pincode: '',
     preferredLang: 'hi',
+    latitude: '',
+    longitude: '',
   });
-
+  const [profileImage, setProfileImage] = useState(null);
+  const [profileImagePreview, setProfileImagePreview] = useState('');
   const [loading, setLoading] = useState(false);
   const [statusMessage, setStatusMessage] = useState(null);
   const [createdMerchant, setCreatedMerchant] = useState(null);
@@ -23,16 +27,29 @@ export default function MerchantOnboarding() {
     setFormData({ ...formData, [e.target.name]: e.target.value });
   };
 
+  const handleImageChange = (event) => {
+    const file = event.target.files?.[0] ?? null;
+    setProfileImage(file);
+    setProfileImagePreview(file ? URL.createObjectURL(file) : '');
+  };
+
+  useEffect(() => () => {
+    if (profileImagePreview) URL.revokeObjectURL(profileImagePreview);
+  }, [profileImagePreview]);
+
   const handleSubmit = async (e) => {
     e.preventDefault();
     setLoading(true);
     setStatusMessage(null);
 
     try {
+      const payload = new FormData();
+      Object.entries(formData).forEach(([key, value]) => payload.append(key, value));
+      if (profileImage) payload.append('profileImage', profileImage);
+
       const res = await fetch('/api/merchants', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(formData),
+        body: payload,
       });
 
       const rawText = await res.text();
@@ -187,6 +204,32 @@ export default function MerchantOnboarding() {
             </div>
           </div>
 
+          <div>
+            <label className="block font-semibold mb-1.5" htmlFor="profileImage">Shop / merchant photo</label>
+            <input
+              id="profileImage"
+              type="file"
+              accept="image/png,image/jpeg,image/webp"
+              onChange={handleImageChange}
+              className="w-full p-2.5 rounded-md border border-neutral-300"
+            />
+            <p className="mt-1 text-xs text-neutral-500">Optional. PNG, JPEG, or WebP; maximum 5 MB.</p>
+            {profileImagePreview && (
+              <Image src={profileImagePreview} alt="Selected merchant photo preview" width={112} height={112} unoptimized className="mt-3 h-28 w-28 rounded-lg object-cover" />
+            )}
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label className="block font-semibold mb-1.5" htmlFor="latitude">Latitude (optional)</label>
+              <input id="latitude" type="number" step="any" name="latitude" value={formData.latitude} onChange={handleChange} placeholder="e.g. 31.1048" className="w-full p-2.5 rounded-md border border-neutral-300" />
+            </div>
+            <div>
+              <label className="block font-semibold mb-1.5" htmlFor="longitude">Longitude (optional)</label>
+              <input id="longitude" type="number" step="any" name="longitude" value={formData.longitude} onChange={handleChange} placeholder="e.g. 77.1734" className="w-full p-2.5 rounded-md border border-neutral-300" />
+            </div>
+          </div>
+          
           <button
             type="submit"
             disabled={loading}
@@ -203,6 +246,9 @@ export default function MerchantOnboarding() {
           <p className="my-1 mx-0"><strong>Shop:</strong> {createdMerchant.merchant.shopName}</p>
           <p className="my-1 mx-0"><strong>Merchant ID:</strong> <code className="break-all">{createdMerchant.merchant.id}</code></p>
           <p className="my-1 mx-0"><strong>Location:</strong> {createdMerchant.merchant.district}, {createdMerchant.merchant.state}</p>
+          {createdMerchant.merchant.profileImageUrl && (
+            <Image src={createdMerchant.merchant.profileImageUrl} alt={`${createdMerchant.merchant.shopName} merchant photo`} width={112} height={112} className="mt-3 h-28 w-28 rounded-lg object-cover" />
+          )}
           <Link href="/merchant/listings/new">
           <button
           className="mt-4 py-2 px-4 bg-[#1f2937] text-white border-0 rounded-md cursor-pointer">
@@ -220,7 +266,11 @@ export default function MerchantOnboarding() {
                 state: 'Himachal Pradesh',
                 pincode: '',
                 preferredLang: 'hi',
+                latitude: '',
+                longitude: '',
               });
+              setProfileImage(null);
+              setProfileImagePreview('');
             }}
             className="mt-4 py-2 px-4 bg-[#1f2937] text-white border-0 rounded-md cursor-pointer"
           >
