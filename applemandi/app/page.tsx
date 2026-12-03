@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import TopOrchardists from './components/TopOrchardists';
 
 export default function Home() {
   return (
@@ -45,11 +46,7 @@ export default function Home() {
         <div className='mr-40 ml-40 py-18'>
             <div>
                 <div className='flex justify-center mb-6'><h1 className='text-4xl '>Top Orchardists</h1></div>
-                <div className='grid grid-cols-3 h-80 gap-4'>
-                  <div className='bg-blue-600 flex flex-col justify-end rounded-2xl'><button className='bg-white text-blue-600 p-2 hover:bg-blue-600 hover:text-white cursor-pointer'>Check Now</button></div>
-                  <div className='bg-blue-600 flex flex-col justify-end rounded-2xl'><button className='bg-white text-blue-600 p-2 hover:bg-blue-600 hover:text-white cursor-pointer'>Check Now</button></div>
-                  <div className='bg-blue-600 flex flex-col justify-end rounded-2xl'><button className='bg-white text-blue-600 p-2 hover:bg-blue-600 hover:text-white cursor-pointer'>Check Now</button></div>
-                </div>
+                <TopOrchardists />
             </div>
 
         </div>
