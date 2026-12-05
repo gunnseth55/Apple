@@ -2,7 +2,7 @@
 
 import Image from 'next/image';
 import { useEffect, useState } from 'react';
-
+import Link from 'next/link';
 export default function TopOrchardists() {
   const [orchardists, setOrchardists] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -45,6 +45,8 @@ export default function TopOrchardists() {
   return (
     <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
       {orchardists.map((merchant) => (
+        <>
+        <Link  key={merchant.id} href={`/merchant/${merchant.id}`}>
         <article key={merchant.id} className="overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-slate-200">
           {merchant.profileImageUrl ? (
             <Image
@@ -70,6 +72,8 @@ export default function TopOrchardists() {
             </p>
           </div>
         </article>
+        </Link>
+        </>
       ))}
     </div>
   );

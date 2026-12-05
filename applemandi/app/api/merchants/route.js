@@ -5,11 +5,60 @@ import Merchant from '@/models/Merchant';
 import User from '@/models/User';
 import Listing from '@/models/Listing';
 import Worker from '@/models/Worker';
+import { uploadMerchantImage, deleteMerchantImage } from '@/lib/cloudinary';
 
 export async function POST(req) {
+  let user;
+  let uploadedImage;
   try {
     await connectToDatabase();
-    const { name, phone, shopName, district, state, pincode, preferredLang = 'hi' } = await req.json();
+    const formData = await req.formData();
+    const name= formData.get('name')?.trim();
+    const phone= formData.get('phone')?.trim();
+    const shopName= formData.get('shopName')?.trim();
+     const district = formData.get('district')?.trim();
+    const state = formData.get('state')?.trim();
+    const pincode = formData.get('pincode')?.trim();
+    const preferredLang = formData.get('preferredLang')?.trim() || 'hi';
+    const latitudeValue = formData.get('latitude')?.trim();
+    const longitudeValue = formData.get('longitude')?.trim();
+    const profileImage = formData.get('profileImage');
+
+    if (![name, phone, shopName, district, state, pincode].every(Boolean)){
+      return NextResponse.json(
+        {error : 'All fields (name, phone, shopName, district, state, pincode) are required.'},
+        {status: 400}
+      );
+    }
+    let latitude=null;
+    let longitude=null ;
+    if (latitudeValue){
+      latitude=Number(latitudeValue);
+      if(!Number.isFinite(latitude)){
+        return NextResponse.json({error: 'Latitude must be a valid number'}, {status: 400});
+      }
+    }
+    if(longitudeValue){
+      longitude=Number(longitudeValue);
+      if(!Number.isFinite(longitude)){
+        return NextResponse.json({error: 'Longitude must be a valid number'}, {status: 400});
+      }
+    }
+
+    if( profileImage && typeof profileImage.arrayBuffer === 'function'){
+      const allowedTypes=['image/png', 'image/jpeg', 'image/webp'];
+      if(!allowedTypes.includes(profileImage.type)){
+        return NextResponse.json(
+          {error: 'Photo must be PNG, JPED or WebP'},
+        {status: 400})
+      }
+      if(profileImage.size >5*1024*1024){
+         return NextResponse.json(
+          { error: 'Photo must be no larger than 5 MB.' },
+          { status: 400 }
+        );
+      }
+    }
 
     if (![name, phone, shopName, district, state, pincode].every((value) => typeof value === 'string' && value.trim())) {
       return NextResponse.json(
@@ -17,21 +66,47 @@ export async function POST(req) {
         { status: 400 }
       );
     }
+    user=await User.create({
+      name, 
+      phone,
+      role: 'MERCHANT',
+      preferredLang,
 
-    const user = await User.create({ name, phone, role: 'MERCHANT', preferredLang });
-    let merchant;
-    try {
-      merchant = await Merchant.create({ userId: user._id, shopName, district, state, pincode, profileImageUrl });
-    } catch (error) {
-      await User.deleteOne({ _id: user._id });
-      throw error;
+    });
+    let profileImageUrl=null;
+    let profileImagePublicId= null;
+
+    if (profileImage && typeof profileImage.arrayBuffer === 'function') {
+      uploadedImage = await uploadMerchantImage(
+        Buffer.from(await profileImage.arrayBuffer())
+      );
+      profileImageUrl = uploadedImage.url;
+      profileImagePublicId = uploadedImage.publicId;
     }
+    const merchant= await Merchant.create({
+        userId: user._id,
+      shopName,
+      district,
+      state,
+      pincode,
+      profileImageUrl,
+      profileImagePublicId,
+      latitude,
+      longitude,
+    })
 
     return NextResponse.json(
       { success: true, data: { ...toApiObject(user), merchant: toApiObject(merchant) } },
       { status: 201 }
     );
   } catch (error) {
+      if (user) {
+      await User.deleteOne({ _id: user._id }).catch(() => {});
+    }
+
+    if (uploadedImage?.publicId) {
+      await deleteMerchantImage(uploadedImage.publicId).catch(() => {});
+    }
     if (error.code === 11000) {
       return NextResponse.json({ error: 'A merchant with this phone number already exists.' }, { status: 409 });
     }

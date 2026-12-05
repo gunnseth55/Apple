@@ -9,6 +9,8 @@ const VARIETIES = [
   { id: 'Red Delicious', name: 'Red Delicious', badge: 'Classic' },
   { id: 'Kinnaur Red', name: 'Kinnaur Red', badge: 'Premium' },
   { id: 'Gala', name: 'Gala', badge: 'Early Season' },
+  { id: 'Granny Smith', name:'Granny Smith', badge:'Premium'},
+   { id: 'Red Love', name:'Red Love', badge:'Classic'},
 ];
 
 export default function NewListingPage() {
@@ -210,6 +212,9 @@ export default function NewListingPage() {
                 <legend className="mb-3 text-sm font-semibold">
                   Apple variety
                 </legend>
+                <p className="-mt-1 mb-3 text-xs text-stone-500">
+                  Each submission is for one variety. To list another variety, publish this one and create a separate listing.
+                </p>
 
                 <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
                   {VARIETIES.map((variety) => {
@@ -322,6 +327,7 @@ export default function NewListingPage() {
                     <option value="kg">Kilogram (kg)</option>
                     <option value="quintal">Quintal (100 kg)</option>
                     <option value="crate">Crate (20–25 kg)</option>
+                    <option value="Carton">Carton (20 kg) </option>
                   </select>
                 </div>
               </div>

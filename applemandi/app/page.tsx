@@ -46,7 +46,8 @@ export default function Home() {
         <div className='mr-40 ml-40 py-18'>
             <div>
                 <div className='flex justify-center mb-6'><h1 className='text-4xl '>Top Orchardists</h1></div>
-                <TopOrchardists />
+              <TopOrchardists />
+                
             </div>
 
         </div>
