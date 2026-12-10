@@ -17,8 +17,13 @@ export default function NewListingPage() {
   const [merchants, setMerchants] = useState([]);
   const [selectedMerchant, setSelectedMerchant] = useState(null);
   const [selectedVariety, setSelectedVariety] = useState(VARIETIES[0]);
+  const [seriesOptions, setSeriesOptions] = useState([]);
+  const [selectedSeriesKey, setSelectedSeriesKey] = useState('');
+  const [loadingSeries, setLoadingSeries] = useState(false);
+  const [seriesError, setSeriesError] = useState('');
   const [pricePrediction, setPricePrediction] = useState(null);
   const [predicting, setPredicting] = useState(false);
+  const [predictionError, setPredictionError] = useState('');
   const [quantity, setQuantity] = useState('');
   const [price, setPrice] = useState('');
   const [unit, setUnit] = useState('kg');
@@ -46,33 +51,88 @@ export default function NewListingPage() {
   useEffect(() => {
     if (!selectedMerchant) return;
 
+    let active = true;
+    async function loadSeriesOptions() {
+      setLoadingSeries(true);
+      setSeriesOptions([]);
+      setSelectedSeriesKey('');
+      setPricePrediction(null);
+      setSeriesError('');
+      setPredictionError('');
+      try {
+        const query = new URLSearchParams({
+          district: selectedMerchant.district,
+          variety: selectedVariety.id,
+        });
+        const res = await fetch(`/api/pricing/options?${query}`);
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || data.detail || 'Could not load market series.');
+        if (!active) return;
+        const options = data.series || [];
+        setSeriesOptions(options);
+        if (options.length) {
+          // Options are ordered by report count, so show the best-covered
+          // available series immediately while still letting the merchant choose.
+          setSelectedSeriesKey(`${options[0].market}::${options[0].grade}`);
+        }
+      } catch (err) {
+        if (active) setSeriesError(err.message);
+      } finally {
+        if (active) setLoadingSeries(false);
+      }
+    }
+
+    loadSeriesOptions();
+    return () => { active = false; };
+  }, [selectedVariety, selectedMerchant]);
+
+  const selectedSeries = seriesOptions.find(
+    (series) => `${series.market}::${series.grade}` === selectedSeriesKey
+  );
+
+  useEffect(() => {
+    if (!selectedMerchant || !selectedSeries) {
+      setPricePrediction(null);
+      setPredicting(false);
+      return;
+    }
+
+    let active = true;
     async function getPrediction() {
       setPredicting(true);
-
+      setPricePrediction(null);
+      setPredictionError('');
       try {
-        const res = await fetch(
-          `/api/pricing/predict?variety=${encodeURIComponent(
-            selectedVariety.id
-          )}&district=${encodeURIComponent(selectedMerchant.district)}`
-        );
-
+        const query = new URLSearchParams({
+          district: selectedMerchant.district,
+          variety: selectedVariety.id,
+          market: selectedSeries.market,
+          grade: selectedSeries.grade,
+        });
+        const res = await fetch(`/api/pricing/predict?${query}`);
         const data = await res.json();
-        setPricePrediction(data.prediction);
+        if (!res.ok) throw new Error(data.detail || data.error || 'CatBoost prediction failed.');
+        if (active) setPricePrediction(data);
       } catch (err) {
-        console.error('Failed to fetch prediction:', err);
+        if (active) setPredictionError(err.message);
       } finally {
-        setPredicting(false);
+        if (active) setPredicting(false);
       }
     }
 
     getPrediction();
-  }, [selectedVariety, selectedMerchant]);
+    return () => { active = false; };
+  }, [selectedSeriesKey, seriesOptions, selectedMerchant, selectedVariety]);
 
   const numPrice = Number(price);
-  const minLimit = pricePrediction?.suggestedMinPrice || 70;
-  const maxLimit = pricePrediction?.suggestedMaxPrice || 120;
-  const isAnomalyLow = price && numPrice < minLimit * 0.6;
-  const isAnomalyHigh = price && numPrice > maxLimit * 1.4;
+  const kilogramsPerUnit = { kg: 1, quintal: 100, crate: 20, Carton: 20 }[unit] || 1;
+  const pricePerKg = numPrice / kilogramsPerUnit;
+  const minLimit = pricePrediction?.prediction?.suggestedMinPrice;
+  const maxLimit = pricePrediction?.prediction?.suggestedMaxPrice;
+  const recentReportGap = pricePrediction?.features?.daysSincePreviousReport;
+  const predictionIsStale = recentReportGap > 90;
+  const isAnomalyLow = pricePrediction && !predictionIsStale && price && pricePerKg < minLimit * 0.6;
+  const isAnomalyHigh = pricePrediction && !predictionIsStale && price && pricePerKg > maxLimit * 1.4;
   const isAnomaly = isAnomalyLow || isAnomalyHigh;
 
   const handleSubmit = async (e) => {
@@ -90,6 +150,8 @@ export default function NewListingPage() {
           merchantId: selectedMerchant.id,
           cropType: 'Apple',
           variety: selectedVariety.id,
+          market: selectedSeries?.market,
+          grade: selectedSeries?.grade,
           quantity: Number(quantity),
           unit,
           askingPricePerUnit: numPrice,
@@ -106,6 +168,8 @@ export default function NewListingPage() {
         type: 'success',
         text: data.modelDetails?.isAnomaly
           ? 'Listing published, but flagged as a price anomaly.'
+          : data.modelDetails?.priceGuidanceStale
+            ? 'Listing published. Historical price guidance was too old to flag the asking price.'
           : 'Listing published successfully!',
       });
 
@@ -270,6 +334,43 @@ export default function NewListingPage() {
                   })}
                 </div>
               </fieldset>
+
+              <div className="mt-6">
+                <label htmlFor="market-series" className="mb-2 block text-sm font-semibold">
+                  Mandi and grade
+                </label>
+                <select
+                  id="market-series"
+                  required
+                  value={selectedSeriesKey}
+                  disabled={loadingSeries || seriesOptions.length === 0}
+                  onChange={(event) => setSelectedSeriesKey(event.target.value)}
+                  className="w-full rounded-xl border border-stone-300 bg-white px-4 py-3 text-sm transition focus:border-emerald-600 focus:outline-none focus:ring-2 focus:ring-emerald-100 disabled:bg-stone-100"
+                >
+                  <option value="">
+                    {loadingSeries ? 'Loading supported mandi and grades...' : 'Choose a mandi and grade'}
+                  </option>
+                  {seriesOptions.map((series) => (
+                    <option
+                      key={`${series.market}::${series.grade}`}
+                      value={`${series.market}::${series.grade}`}
+                    >
+                      {series.market} · {series.grade}
+                    </option>
+                  ))}
+                </select>
+                {seriesError ? (
+                  <p className="mt-2 text-xs leading-5 text-red-700">{seriesError}</p>
+                ) : !loadingSeries && seriesOptions.length === 0 ? (
+                  <p className="mt-2 text-xs leading-5 text-stone-500">
+                    No supported historical series has enough reports for this district and variety.
+                  </p>
+                ) : selectedSeries ? (
+                  <p className="mt-2 text-xs leading-5 text-stone-500">
+                    {selectedSeries.reportCount} historical reports in this series. Confirm this is your mandi and grade.
+                  </p>
+                ) : null}
+              </div>
             </section>
 
             <section
@@ -376,6 +477,10 @@ export default function NewListingPage() {
                     This price is outside the usual range. Your listing may
                     be flagged for review.
                   </p>
+                ) : predictionIsStale ? (
+                  <p id="price-help" className="mt-3 rounded-xl bg-amber-50 px-4 py-3 text-sm leading-6 text-amber-800">
+                    This CatBoost estimate uses a report from {pricePrediction.features.lastReportDate} ({recentReportGap} days ago). It is historical guidance and will not be used to flag this asking price.
+                  </p>
                 ) : (
                   <p
                     id="price-help"
@@ -386,71 +491,95 @@ export default function NewListingPage() {
                   </p>
                 )}
               </div>
+              <section
+                aria-labelledby="guidance-heading"
+                className="mt-6 overflow-hidden rounded-3xl border border-emerald-900 bg-emerald-950 text-white shadow-sm"
+              >
+                <div className="border-b border-emerald-800 p-6">
+                  <p className="text-xs font-semibold uppercase tracking-widest text-emerald-300">
+                    Market guidance
+                  </p>
+                  <h2
+                    id="guidance-heading"
+                    className="mt-3 text-xl font-semibold"
+                  >
+                    A starting point for your price.
+                  </h2>
+                  <p className="mt-2 text-sm text-emerald-200">
+                    {selectedVariety.name} ·{' '}
+                    {selectedMerchant?.district || 'Select a merchant'}
+                    {selectedSeries ? ` · ${selectedSeries.market} · ${selectedSeries.grade}` : ''}
+                  </p>
+                </div>
+
+                <div
+                  className="p-6"
+                  aria-live="polite"
+                  aria-busy={predicting}
+                >
+                  {predicting ? (
+                    <p className="py-4 text-sm text-emerald-200">
+                      Finding your suggested price range...
+                    </p>
+                  ) : pricePrediction ? (
+                    <>
+                      <p className="text-xs text-emerald-200">
+                        CatBoost model range per kg
+                      </p>
+                      <p className="mt-2 text-3xl font-semibold tracking-tight">
+                        ₹{pricePrediction.prediction.suggestedMinPrice}–₹
+                        {pricePrediction.prediction.suggestedMaxPrice}
+                      </p>
+
+                      <div className="mt-5 flex items-center justify-between gap-3 rounded-xl bg-emerald-900 px-4 py-3 text-sm">
+                        <span className="text-emerald-200">
+                          Expected median
+                        </span>
+                        <span className="font-semibold">
+                          ₹{pricePrediction.prediction.expectedMedianPrice}/kg
+                        </span>
+                      </div>
+
+                      <p className="mt-4 text-xs leading-5 text-emerald-200">
+                        The model uses the last reported price (₹{pricePrediction.features.previousPrice}/kg),
+                        the median of the previous seven reports (₹{pricePrediction.features.medianPrevious7}/kg),
+                        and a {pricePrediction.features.daysSincePreviousReport}-day report gap.
+                        Latest series report: {pricePrediction.features.lastReportDate}.
+                        Training data through: {pricePrediction.trainingDataThrough}.
+                      </p>
+                      {predictionIsStale && (
+                        <p className="mt-3 rounded-xl bg-amber-900 px-4 py-3 text-xs leading-5 text-amber-100">
+                          Historical estimate: this mandi series has not reported in {recentReportGap} days. Treat the range as outdated guidance, not a current mandi quote.
+                        </p>
+                      )}
+                    </>
+                  ) : predictionError ? (
+                    <p className="py-4 text-sm leading-6 text-amber-100">
+                      Actual CatBoost prediction unavailable: {predictionError}
+                    </p>
+                  ) : seriesError ? (
+                    <p className="py-4 text-sm leading-6 text-amber-100">
+                      Could not load mandi and grade options: {seriesError}
+                    </p>
+                  ) : !selectedMerchant ? (
+                    <p className="py-4 text-sm leading-6 text-emerald-200">
+                      Select a merchant to choose its district’s supported market series.
+                    </p>
+                  ) : seriesOptions.length === 0 && !loadingSeries ? (
+                    <p className="py-4 text-sm leading-6 text-emerald-200">
+                      No supported market and grade history is available for this district and variety.
+                    </p>
+                  ) : (
+                    <p className="py-4 text-sm leading-6 text-emerald-200">
+                      Select a mandi and grade to get a CatBoost prediction from its historical reports.
+                    </p>
+                  )}
+                </div>
+              </section>
             </section>
           </div>
 
           <aside className="space-y-5 lg:sticky lg:top-6">
-            <section
-              aria-labelledby="guidance-heading"
-              className="overflow-hidden rounded-3xl border border-emerald-900 bg-emerald-950 text-white shadow-sm"
-            >
-              <div className="border-b border-emerald-800 p-6">
-                <p className="text-xs font-semibold uppercase tracking-widest text-emerald-300">
-                  Market guidance
-                </p>
-                <h2
-                  id="guidance-heading"
-                  className="mt-3 text-xl font-semibold"
-                >
-                  A starting point for your price.
-                </h2>
-                <p className="mt-2 text-sm text-emerald-200">
-                  {selectedVariety.name} ·{' '}
-                  {selectedMerchant?.district || 'Select a merchant'}
-                </p>
-              </div>
-
-              <div
-                className="p-6"
-                aria-live="polite"
-                aria-busy={predicting}
-              >
-                {predicting ? (
-                  <p className="py-4 text-sm text-emerald-200">
-                    Finding your suggested price range...
-                  </p>
-                ) : pricePrediction ? (
-                  <>
-                    <p className="text-xs text-emerald-200">
-                      Suggested range per kg
-                    </p>
-                    <p className="mt-2 text-3xl font-semibold tracking-tight">
-                      ₹{pricePrediction.suggestedMinPrice}–₹
-                      {pricePrediction.suggestedMaxPrice}
-                    </p>
-
-                    <div className="mt-5 flex items-center justify-between gap-3 rounded-xl bg-emerald-900 px-4 py-3 text-sm">
-                      <span className="text-emerald-200">
-                        Expected median
-                      </span>
-                      <span className="font-semibold">
-                        ₹{pricePrediction.expectedMedianPrice}/kg
-                      </span>
-                    </div>
-
-                    <p className="mt-4 text-xs leading-5 text-emerald-200">
-                      Guidance is per kilogram. Convert it to your selected
-                      unit before setting a price.
-                    </p>
-                  </>
-                ) : (
-                  <p className="py-4 text-sm leading-6 text-emerald-200">
-                    Price guidance will appear here when available for your
-                    merchant and variety.
-                  </p>
-                )}
-              </div>
-            </section>
 
             <section
               aria-labelledby="summary-heading"
@@ -485,7 +614,7 @@ export default function NewListingPage() {
 
               <button
                 type="submit"
-                disabled={submitting || !selectedMerchant}
+                disabled={submitting || !selectedMerchant || !selectedSeries || !pricePrediction}
                 className="mt-6 flex w-full cursor-pointer items-center justify-center gap-3 rounded-xl bg-emerald-700 px-5 py-3.5 text-sm font-semibold text-white shadow-sm transition hover:bg-emerald-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:bg-stone-300 disabled:shadow-none"
               >
                 {submitting ? 'Publishing...' : 'Publish listing'}

@@ -1,0 +1,42 @@
+{
+  "dataset": "data\\himachal_model_schema_prices_2022_2025.csv",
+  "training_rows": 1844,
+  "training_period": [
+    "2022-01-10",
+    "2025-12-31"
+  ],
+  "features": [
+    "District",
+    "Market",
+    "Variety",
+    "Grade",
+    "month",
+    "previous_price",
+    "median_previous_7",
+    "days_since_previous_report"
+  ],
+  "categorical_features": [
+    "District",
+    "Market",
+    "Variety",
+    "Grade"
+  ],
+  "target": "Modal_Price / 100 (INR/kg)",
+  "features_from_history": [
+    "previous_price",
+    "median_previous_7",
+    "days_since_previous_report"
+  ],
+  "model": "CatBoostRegressor",
+  "settings": {
+    "iterations": 300,
+    "depth": 3,
+    "learning_rate": 0.03,
+    "random_seed": 42,
+    "losses": {
+      "q10": "Quantile:alpha=0.1",
+      "q50": "MAE",
+      "q90": "Quantile:alpha=0.9"
+    }
+  }
+}

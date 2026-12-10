@@ -45,3 +45,15 @@ Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/bui
 
 
 CatBoost beat the baseline by ₹0.35/kg (about 2%) on 34 Shimla reports in 2025, but the baseline beat CatBoost on the 2024 validation set.
+
+To start the services in PowerShell:
+
+cd C:\Users\gunn\Desktop\work\AppleMandi
+.\pricing-engine\venv\Scripts\python.exe -m uvicorn main:app --reload --app-dir pricing-engine
+
+In a second terminal:
+
+cd C:\Users\gunn\Desktop\work\AppleMandi\applemandi
+npm run dev
+
+

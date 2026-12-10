@@ -56,6 +56,7 @@ export default function MerchantPage(){
             <div>
               <button className='border-amber-100 border-2  text-amber-50  p-4 mt-4 rounded-2xl hover:bg-gray-900 hover:text-amber-50 cursor-pointer'>Contact Now!</button>
             </div>
+           
             </div>
            
           </div>
@@ -86,6 +87,9 @@ export default function MerchantPage(){
         </ul>
         </div>
       )}
+       <div>
+              <p className=' p-4 mt-4 rounded-2xl'>Add Reviews</p>
+            </div>
     </main>
         </>
     )

@@ -1,0 +1,20 @@
+{
+  "dataset": "pricing-engine\\data\\himachal_model_schema_prices_2022_2025.csv",
+  "training_period": [
+    "2022-01-01",
+    "2025-12-31"
+  ],
+  "features": [
+    "district",
+    "variety",
+    "month"
+  ],
+  "target": "Modal_Price / 100 (INR/kg)",
+  "arrival_quantity_used": false,
+  "model_settings": {
+    "n_estimators": 100,
+    "random_state": 42,
+    "loss": "quantile"
+  },
+  "coverage_warning": "Exact data contains Royal Delicious only in Chamba, Mandi, and Shimla."
+}

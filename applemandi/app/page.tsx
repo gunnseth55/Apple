@@ -8,7 +8,7 @@ export default function Home() {
         <div className=''>
           <div className="flex gap-12 justify-center px-20 py-10">
             <Link href="/" className='hover:font-bold'>Home</Link>
-            <Link href="/" className='hover:font-bold'>Marketplace</Link>
+            <Link href="/marketplace" className='hover:font-bold'>Marketplace</Link>
             <Link href="/" className='hover:font-bold'>apple</Link>
             <Link href="/" className='hover:font-bold'>Market Prices</Link>
             <Link href="/" className='hover:font-bold'>About</Link>
