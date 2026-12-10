@@ -23,6 +23,10 @@ __pycache__/
 .mypy_cache/
 .ruff_cache/
 
+# Generated CatBoost training logs and local pricing datasets
+/catboost_info/
+/pricing-engine/data/
+
 # Test coverage and logs
 coverage/
 .coverage

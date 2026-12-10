@@ -10,7 +10,7 @@ const VARIETIES = [
   { id: 'Kinnaur Red', name: 'Kinnaur Red', badge: 'Premium' },
   { id: 'Gala', name: 'Gala', badge: 'Early Season' },
   { id: 'Granny Smith', name:'Granny Smith', badge:'Premium'},
-   { id: 'Red Love', name:'Red Love', badge:'Classic'},
+  { id: 'Red Love', name:'Red Love', badge:'Classic'},
 ];
 
 export default function NewListingPage() {
