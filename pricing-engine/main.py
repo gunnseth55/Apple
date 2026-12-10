@@ -6,14 +6,13 @@ from pydantic import BaseModel
 import joblib
 import pandas as pd
 
-# The attribute name MUST be "app" so `uvicorn main:app` can find it
 app = FastAPI(title="Mandi Price Intelligence Service")
 
 model_low = None
 model_median = None
 model_high = None
 
-# Load models if they exist in the current folder
+
 try:
     if os.path.exists("model_q10.joblib"):
         model_low = joblib.load("model_q10.joblib")
@@ -21,9 +20,9 @@ try:
         model_high = joblib.load("model_q90.joblib")
         print("✅ Quantile regression models loaded successfully!")
     else:
-        print("⚠️ Warning: .joblib files not found. Did you run `python train.py`?")
+        print("Warning: .joblib files not found. Did you run `python train.py`?")
 except Exception as e:
-    print(f"❌ Error loading model files: {e}")
+    print(f"Error loading model files: {e}")
 
 class PricePredictionRequest(BaseModel):
     district: str
