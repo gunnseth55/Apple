@@ -13,15 +13,7 @@ def generate_synthetic_mandi_data(n_samples=5000):
     """
     np.random.seed(42)
     districts = ['Shimla', 'Kinnaur', 'Kullu', 'Mandi', 'Chamba']
-    varieties = [
-        'Royal Delicious',
-        'Golden Delicious',
-        'Red Delicious',
-        'Gala',
-        'Kinnaur Red',
-        'Granny Smith',
-        'Red Love',
-    ]
+    varieties = ['Royal Delicious', 'Golden Delicious', 'Red Delicious', 'Gala', 'Kinnaur Red','Granny Smith', 'Red Love']
 
     data = {
         'district': np.random.choice(districts, n_samples),
@@ -40,8 +32,8 @@ def generate_synthetic_mandi_data(n_samples=5000):
         'Red Delicious': 95,
         'Gala': 125,
         'Kinnaur Red': 130,
-        'Granny Smith': 90,
-        'Red Love': 115,
+        'Granny Smith':90,
+        'Red Love':115,
     }
 
     # District elevation/quality premiums
