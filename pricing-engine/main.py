@@ -114,6 +114,49 @@ def series_options(district: str, variety: str):
     return {"district": district, "variety": variety, "series": options}
 
 
+@app.get("/predictions")
+def all_predictions():
+    """Return today's prediction for every market/grade series with enough history."""
+    require_resources()
+    target_date = date.today()
+    rows = []
+    for keys, group in history.groupby(SERIES_KEYS, sort=True):
+        prior = group[group["Arrival_Date"].dt.date < target_date].sort_values("Arrival_Date")
+        if len(prior) < 8:
+            continue
+        district, market, variety, grade = (str(value) for value in keys)
+        last_report = prior.iloc[-1]
+        previous_seven = prior["price"].tail(7)
+        model_input = pd.DataFrame([{
+            "District": district,
+            "Market": market,
+            "Variety": variety,
+            "Grade": grade,
+            "month": target_date.month,
+            "previous_price": float(last_report["price"]),
+            "median_previous_7": float(previous_seven.median()),
+            "days_since_previous_report": (target_date - last_report["Arrival_Date"].date()).days,
+        }], columns=FEATURES)
+        try:
+            quantiles = [float(models[name].predict(model_input)[0]) for name in ("q10", "q50", "q90")]
+        except Exception as error:
+            raise HTTPException(status_code=500, detail=f"CatBoost prediction failed: {error}") from error
+        low, median, high = sorted(quantiles)
+        rows.append({
+            "district": district,
+            "market": market,
+            "variety": variety,
+            "grade": grade,
+            "targetDate": target_date.isoformat(),
+            "prediction": {
+                "suggestedMinPrice": round(low, 1),
+                "expectedMedianPrice": round(median, 1),
+                "suggestedMaxPrice": round(high, 1),
+            },
+        })
+    return {"targetDate": target_date.isoformat(), "count": len(rows), "predictions": rows}
+
+
 @app.post("/predict")
 def predict_price(payload: PricePredictionRequest):
     require_resources()

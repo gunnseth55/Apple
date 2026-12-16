@@ -10,7 +10,7 @@ export default function Home() {
             <Link href="/" className='hover:font-bold'>Home</Link>
             <Link href="/marketplace" className='hover:font-bold'>Marketplace</Link>
             <Link href="/" className='hover:font-bold'>apple</Link>
-            <Link href="/" className='hover:font-bold'>Market Prices</Link>
+            <Link href="/predictions" className='hover:font-bold'>Predictions</Link>
             <Link href="/" className='hover:font-bold'>About</Link>
           </div>
         </div>
@@ -69,7 +69,7 @@ export default function Home() {
               <div className='flex flex-col'>
                 <Link href='\'>Home</Link>
                 <Link href='\'>Marketplace</Link>
-                <Link href='\'>Market Prices</Link>
+                <Link href='/predictions'>Predictions</Link>
                 <Link href='\'>About Us</Link>
               </div>
             </div>
