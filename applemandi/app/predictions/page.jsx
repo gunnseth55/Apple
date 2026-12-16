@@ -18,23 +18,25 @@ export default function PredictionsPage() {
   }, []);
 
   return (
-    <main className="mx-auto w-full max-w-6xl px-5 py-10">
-      <Link href="/" className="text-sm text-green-800 hover:underline">← Home</Link>
-      <h1 className="mt-4 text-3xl font-semibold">Apple price predictions</h1>
-      <p className="mt-2 text-sm text-gray-600">
-        {data ? `Predicted prices across supported regions · ${data.targetDate} · ₹ per kg` : 'Current model predictions by district and variety.'}
+    <div className='bg-gradient-to-br from-emerald-950 via-teal-800 to-lime-200'>
+      
+    <main className="mx-auto w-full max-w-6xl px-5 py-10 ">
+      <Link href="/" className="text-sm text-gray-300 hover:underline">← Home</Link>
+      <h1 className="mt-4 text-3xl font-semibold text-white">Apple price predictions</h1>
+      <p className="mt-2 text-sm text-gray-300">
+        {data ? `Predictions for ${data.count} supported market series · ${data.targetDate} · ₹ per kg. Source reports run through 2025-12-31; last report dates are shown below.` : 'Current model predictions by district and variety.'}
       </p>
 
       {error ? (
         <p className="mt-6 rounded-lg bg-red-50 p-4 text-red-800">{error}</p>
       ) : !data ? (
-        <p className="mt-6 text-gray-600">Loading predictions…</p>
+        <p className="mt-6 text-white">Loading predictions…</p>
       ) : data.predictions.length === 0 ? (
-        <p className="mt-6 text-gray-600">No market series have enough recent history for a prediction.</p>
+        <p className="mt-6 text-white">No market series have enough recent history for a prediction.</p>
       ) : (
         <div className="mt-6 overflow-x-auto rounded-lg border border-gray-200">
-          <table className="w-full border-collapse text-left text-sm">
-            <thead className="bg-gray-50 text-gray-700">
+          <table className="w-full bg-gray-900/40 backdrop-blur-md border border-white/20 text-white text-left text-sm">
+            <thead className=" text-gray-300">
               <tr>
                 <th className="px-4 py-3 font-medium">District</th>
                 <th className="px-4 py-3 font-medium">Variety</th>
@@ -42,6 +44,7 @@ export default function PredictionsPage() {
                 <th className="px-4 py-3 font-medium">Grade</th>
                 <th className="px-4 py-3 font-medium">Predicted range</th>
                 <th className="px-4 py-3 font-medium">Expected price</th>
+                <th className="px-4 py-3 font-medium">Last report</th>
               </tr>
             </thead>
             <tbody>
@@ -53,6 +56,7 @@ export default function PredictionsPage() {
                   <td className="px-4 py-3">{row.grade}</td>
                   <td className="px-4 py-3">₹{row.prediction.suggestedMinPrice}–₹{row.prediction.suggestedMaxPrice}/kg</td>
                   <td className="px-4 py-3 font-medium">₹{row.prediction.expectedMedianPrice}/kg</td>
+                  <td className="px-4 py-3">{row.lastReportDate}</td>
                 </tr>
               ))}
             </tbody>
@@ -60,5 +64,7 @@ export default function PredictionsPage() {
         </div>
       )}
     </main>
+    
+    </div>
   );
 }

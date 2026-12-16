@@ -6,12 +6,11 @@ from catboost import CatBoostRegressor
 from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel
 import pandas as pd
+from data_loader import SERIES_KEYS, load_price_history
 
 
 BASE_DIR = Path(__file__).resolve().parent
-DATA_PATH = BASE_DIR / "data" / "himachal_model_schema_prices_2022_2025.csv"
 MODEL_DIR = BASE_DIR / "catboost_models"
-SERIES_KEYS = ["District", "Market", "Variety", "Grade"]
 CATEGORICAL_FEATURES = ["District", "Market", "Variety", "Grade"]
 FEATURES = CATEGORICAL_FEATURES + [
     "month",
@@ -29,27 +28,7 @@ model_load_error = None
 def load_resources():
     global history, model_load_error
     try:
-        if not DATA_PATH.exists():
-            raise FileNotFoundError(f"Historical report data not found: {DATA_PATH}")
-        frame = pd.read_csv(DATA_PATH)
-        frame["Arrival_Date"] = pd.to_datetime(frame["Arrival_Date"], errors="coerce")
-        frame = frame[
-            (frame["Commodity"] == "Apple")
-            & frame["Arrival_Date"].notna()
-            & (frame["Modal_Price"] > 0)
-            & (frame["Min_Price"] <= frame["Modal_Price"])
-            & (frame["Modal_Price"] <= frame["Max_Price"])
-        ].copy()
-        frame = frame.sort_values(SERIES_KEYS + ["Arrival_Date"]).reset_index(drop=True)
-        frame["price"] = frame["Modal_Price"] / 100.0
-        frame["month"] = frame["Arrival_Date"].dt.month
-        grouped = frame.groupby(SERIES_KEYS, sort=False)
-        frame["previous_price"] = grouped["price"].shift(1)
-        frame["median_previous_7"] = grouped["price"].transform(
-            lambda values: values.shift(1).rolling(7).median()
-        )
-        frame["days_since_previous_report"] = grouped["Arrival_Date"].diff().dt.days
-        history = frame
+        history = load_price_history()
 
         for name in ("q10", "q50", "q90"):
             model_path = MODEL_DIR / f"model_{name}.cbm"
@@ -120,6 +99,8 @@ def all_predictions():
     require_resources()
     target_date = date.today()
     rows = []
+    model_inputs = []
+    row_keys = []
     for keys, group in history.groupby(SERIES_KEYS, sort=True):
         prior = group[group["Arrival_Date"].dt.date < target_date].sort_values("Arrival_Date")
         if len(prior) < 8:
@@ -127,7 +108,7 @@ def all_predictions():
         district, market, variety, grade = (str(value) for value in keys)
         last_report = prior.iloc[-1]
         previous_seven = prior["price"].tail(7)
-        model_input = pd.DataFrame([{
+        model_inputs.append({
             "District": district,
             "Market": market,
             "Variety": variety,
@@ -136,11 +117,23 @@ def all_predictions():
             "previous_price": float(last_report["price"]),
             "median_previous_7": float(previous_seven.median()),
             "days_since_previous_report": (target_date - last_report["Arrival_Date"].date()).days,
-        }], columns=FEATURES)
-        try:
-            quantiles = [float(models[name].predict(model_input)[0]) for name in ("q10", "q50", "q90")]
-        except Exception as error:
-            raise HTTPException(status_code=500, detail=f"CatBoost prediction failed: {error}") from error
+        })
+        row_keys.append((district, market, variety, grade, last_report))
+
+    if not model_inputs:
+        return {"targetDate": target_date.isoformat(), "count": 0, "predictions": []}
+
+    try:
+        batch = pd.DataFrame(model_inputs, columns=FEATURES)
+        predicted = {
+            name: models[name].predict(batch)
+            for name in ("q10", "q50", "q90")
+        }
+    except Exception as error:
+        raise HTTPException(status_code=500, detail=f"CatBoost prediction failed: {error}") from error
+
+    for index, (district, market, variety, grade, last_report) in enumerate(row_keys):
+        quantiles = [float(predicted[name][index]) for name in ("q10", "q50", "q90")]
         low, median, high = sorted(quantiles)
         rows.append({
             "district": district,
@@ -148,6 +141,8 @@ def all_predictions():
             "variety": variety,
             "grade": grade,
             "targetDate": target_date.isoformat(),
+            "lastReportDate": last_report["Arrival_Date"].date().isoformat(),
+            "daysSincePreviousReport": (target_date - last_report["Arrival_Date"].date()).days,
             "prediction": {
                 "suggestedMinPrice": round(low, 1),
                 "expectedMedianPrice": round(median, 1),

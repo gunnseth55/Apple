@@ -1,14 +1,12 @@
 """Train the CatBoost quantile models used by the live pricing service."""
 
 import json
-from pathlib import Path
 
 import pandas as pd
 from catboost import CatBoostRegressor
+from data_loader import BASE_DIR, load_price_history
 
 
-BASE_DIR = Path(__file__).resolve().parent
-DATA_PATH = BASE_DIR / "data" / "himachal_model_schema_prices_2022_2025.csv"
 MODEL_DIR = BASE_DIR / "catboost_models"
 SERIES_KEYS = ["District", "Market", "Variety", "Grade"]
 CATEGORICAL_FEATURES = ["District", "Market", "Variety", "Grade"]
@@ -21,28 +19,7 @@ FEATURES = CATEGORICAL_FEATURES + [
 
 
 def load_training_rows():
-    df = pd.read_csv(DATA_PATH)
-    df["Arrival_Date"] = pd.to_datetime(df["Arrival_Date"], errors="coerce")
-    df = df[
-        (df["Commodity"] == "Apple")
-        & df["Arrival_Date"].notna()
-        & (df["Modal_Price"] > 0)
-        & (df["Min_Price"] <= df["Modal_Price"])
-        & (df["Modal_Price"] <= df["Max_Price"])
-    ].copy()
-    duplicates = df.duplicated(SERIES_KEYS + ["Arrival_Date"])
-    if duplicates.any():
-        raise ValueError(f"Found {int(duplicates.sum())} duplicate market/grade report dates")
-
-    df = df.sort_values(SERIES_KEYS + ["Arrival_Date"]).reset_index(drop=True)
-    df["price"] = df["Modal_Price"] / 100.0  # AGMARKNET reports INR/quintal.
-    df["month"] = df["Arrival_Date"].dt.month
-    grouped = df.groupby(SERIES_KEYS, sort=False)
-    df["previous_price"] = grouped["price"].shift(1)
-    df["median_previous_7"] = grouped["price"].transform(
-        lambda values: values.shift(1).rolling(7).median()
-    )
-    df["days_since_previous_report"] = grouped["Arrival_Date"].diff().dt.days
+    df = load_price_history()
     df["target"] = df["price"]
     df = df.dropna(subset=FEATURES + ["target"]).copy()
     if df.empty:
@@ -76,7 +53,7 @@ def main():
         print(f"Saved {name}: {MODEL_DIR / f'model_{name}.cbm'}")
 
     metadata = {
-        "dataset": str(DATA_PATH.relative_to(BASE_DIR)),
+        "dataset": "data/mandi_daily_*.parquet + data/himachal_model_schema_prices_2022_2025.csv",
         "training_rows": int(len(df)),
         "training_period": [
             str(df["Arrival_Date"].min().date()),

@@ -1,29 +1,36 @@
 import Link from 'next/link';
 import TopOrchardists from './components/TopOrchardists';
-
+import Image1 from './images/landing2.png'
+import Image from 'next/image'
 export default function Home() {
   return (
     <div >
       <nav>
         <div className=''>
           <div className="flex gap-12 justify-center px-20 py-10">
-            <Link href="/" className='hover:font-bold'>Home</Link>
-            <Link href="/marketplace" className='hover:font-bold'>Marketplace</Link>
-            <Link href="/" className='hover:font-bold'>apple</Link>
-            <Link href="/predictions" className='hover:font-bold'>Predictions</Link>
-            <Link href="/" className='hover:font-bold'>About</Link>
+            <Link href="/" className='navbar-link hover:font-bold'>Home</Link>
+            <Link href="/marketplace" className='navbar-link hover:font-bold'>Marketplace</Link>
+            <Link href="/" className='navbar-link hover:font-bold'>apple</Link>
+            <Link href="/predictions" className='navbar-link hover:font-bold'>Predictions</Link>
+            <Link href="/" className='navbar-link hover:font-bold'>About</Link>
           </div>
         </div>
       </nav>
       
-        
-        <div className='ml-16 mr-16 h-140  bg-green-200 rounded-2xl ' >
+       {/*Hero*/} 
+        <div className='sticky top-0 z-0 ml-16 mr-16 h-140 bg-green-200 rounded-2xl' >
           <div className='flex justify-center'>
-            <h1>AppleMandi</h1>
+            {/* <h1>AppleMandi</h1> */}
+            <Image
+              src={Image1}
+              alt={""}
+         
+              className= "rounded-2xl object-cover"
+            />
           </div>
         </div>
 
-
+        <div className="relative z-10 bg-background">
         <div className='ml-40 mr-40 h-120 py-16'>
           <div className='grid grid-cols-2 gap-4'>
           <div className='bg-amber-100 rounded-2xl'>
@@ -100,6 +107,7 @@ export default function Home() {
             <div >English | हिन्दी</div>
           </div>
         </footer>
+        </div>
     </div>
   );
 }
