@@ -16,9 +16,14 @@ const VARIETIES = [
 export default function NewListingPage() {
   const [merchants, setMerchants] = useState([]);
   const [selectedMerchant, setSelectedMerchant] = useState(null);
+  const [merchantLoading, setMerchantLoading] = useState(true);
+  const [merchantError, setMerchantError] = useState('');
   const [selectedVariety, setSelectedVariety] = useState(VARIETIES[0]);
   const [seriesOptions, setSeriesOptions] = useState([]);
   const [selectedSeriesKey, setSelectedSeriesKey] = useState('');
+  const [seriesMode, setSeriesMode] = useState('supported');
+  const [manualMarket, setManualMarket] = useState('');
+  const [manualGrade, setManualGrade] = useState('');
   const [loadingSeries, setLoadingSeries] = useState(false);
   const [seriesError, setSeriesError] = useState('');
   const [pricePrediction, setPricePrediction] = useState(null);
@@ -31,21 +36,21 @@ export default function NewListingPage() {
   const [status, setStatus] = useState(null);
 
   useEffect(() => {
-    async function loadMerchants() {
+    async function loadMerchantAccount() {
       try {
-        const res = await fetch('/api/merchants');
+        const res = await fetch('/api/merchant/account', { cache: 'no-store' });
         const json = await res.json();
-
-        if (json?.data?.length > 0) {
-          setMerchants(json.data);
-          setSelectedMerchant(json.data[0]);
-        }
+        if (!res.ok) throw new Error(json.error || 'Sign in to your merchant account before adding a listing.');
+        setMerchants([json.data]);
+        setSelectedMerchant(json.data);
       } catch (err) {
-        console.error('Failed to load merchants:', err);
+        setMerchantError(err.message || 'Could not load your merchant account.');
+      } finally {
+        setMerchantLoading(false);
       }
     }
 
-    loadMerchants();
+    loadMerchantAccount();
   }, []);
 
   useEffect(() => {
@@ -56,6 +61,8 @@ export default function NewListingPage() {
       setLoadingSeries(true);
       setSeriesOptions([]);
       setSelectedSeriesKey('');
+      setManualMarket('');
+      setManualGrade('');
       setPricePrediction(null);
       setSeriesError('');
       setPredictionError('');
@@ -74,6 +81,9 @@ export default function NewListingPage() {
           // Options are ordered by report count, so show the best-covered
           // available series immediately while still letting the merchant choose.
           setSelectedSeriesKey(`${options[0].market}::${options[0].grade}`);
+          setSeriesMode('supported');
+        } else {
+          setSeriesMode('manual');
         }
       } catch (err) {
         if (active) setSeriesError(err.message);
@@ -89,9 +99,15 @@ export default function NewListingPage() {
   const selectedSeries = seriesOptions.find(
     (series) => `${series.market}::${series.grade}` === selectedSeriesKey
   );
+  const listingMarket = seriesMode === 'supported'
+    ? selectedSeries?.market || ''
+    : seriesMode === 'manual' ? manualMarket.trim() : '';
+  const listingGrade = seriesMode === 'supported'
+    ? selectedSeries?.grade || ''
+    : seriesMode === 'manual' ? manualGrade.trim() : '';
 
   useEffect(() => {
-    if (!selectedMerchant || !selectedSeries) {
+    if (!selectedMerchant || !selectedSeries || seriesMode !== 'supported') {
       setPricePrediction(null);
       setPredicting(false);
       return;
@@ -122,7 +138,7 @@ export default function NewListingPage() {
 
     getPrediction();
     return () => { active = false; };
-  }, [selectedSeriesKey, seriesOptions, selectedMerchant, selectedVariety]);
+  }, [selectedSeriesKey, seriesOptions, selectedMerchant, selectedVariety, seriesMode]);
 
   const numPrice = Number(price);
   const kilogramsPerUnit = { kg: 1, quintal: 100, crate: 20, Carton: 20 }[unit] || 1;
@@ -147,11 +163,10 @@ export default function NewListingPage() {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          merchantId: selectedMerchant.id,
           cropType: 'Apple',
           variety: selectedVariety.id,
-          market: selectedSeries?.market,
-          grade: selectedSeries?.grade,
+          market: listingMarket,
+          grade: listingGrade,
           quantity: Number(quantity),
           unit,
           askingPricePerUnit: numPrice,
@@ -166,7 +181,9 @@ export default function NewListingPage() {
 
       setStatus({
         type: 'success',
-        text: data.modelDetails?.isAnomaly
+        text: data.modelDetails?.guidanceUnavailable
+          ? 'Listing published without model price guidance. You can still set your own asking price.'
+          : data.modelDetails?.isAnomaly
           ? 'Listing published, but flagged as a price anomaly.'
           : data.modelDetails?.priceGuidanceStale
             ? 'Listing published. Historical price guidance was too old to flag the asking price.'
@@ -249,7 +266,7 @@ export default function NewListingPage() {
                 htmlFor="merchant"
                 className="mb-2 block text-sm font-semibold"
               >
-                Merchant / yard
+                Signed-in merchant / yard
               </label>
               <select
                 id="merchant"
@@ -271,6 +288,9 @@ export default function NewListingPage() {
                   </option>
                 ))}
               </select>
+              {!selectedMerchant && !merchantLoading && (
+                <p className="mt-2 text-sm text-red-700">{merchantError || 'Sign in to your merchant account to add a listing.'} <Link className="font-semibold underline" href="/merchant/account">Sign in</Link></p>
+              )}
 
               <fieldset className="mt-7">
                 <legend className="mb-3 text-sm font-semibold">
@@ -339,9 +359,13 @@ export default function NewListingPage() {
                 <label htmlFor="market-series" className="mb-2 block text-sm font-semibold">
                   Mandi and grade
                 </label>
-                <select
+                <div className="mb-3 flex flex-wrap gap-2" role="group" aria-label="Mandi and grade options">
+                  <button type="button" disabled={loadingSeries || seriesOptions.length === 0} onClick={() => setSeriesMode('supported')} aria-pressed={seriesMode === 'supported'} className={`rounded-lg border px-3 py-2 text-xs font-semibold ${seriesMode === 'supported' ? 'border-emerald-700 bg-emerald-50 text-emerald-800' : 'border-stone-300 text-stone-600'} disabled:cursor-not-allowed disabled:opacity-50`}>Suggested</button>
+                  <button type="button" onClick={() => setSeriesMode('manual')} aria-pressed={seriesMode === 'manual'} className={`rounded-lg border px-3 py-2 text-xs font-semibold ${seriesMode === 'manual' ? 'border-emerald-700 bg-emerald-50 text-emerald-800' : 'border-stone-300 text-stone-600'}`}>Enter my own</button>
+                  <button type="button" onClick={() => setSeriesMode('none')} aria-pressed={seriesMode === 'none'} className={`rounded-lg border px-3 py-2 text-xs font-semibold ${seriesMode === 'none' ? 'border-emerald-700 bg-emerald-50 text-emerald-800' : 'border-stone-300 text-stone-600'}`}>Publish without them</button>
+                </div>
+                {seriesMode === 'supported' && <select
                   id="market-series"
-                  required
                   value={selectedSeriesKey}
                   disabled={loadingSeries || seriesOptions.length === 0}
                   onChange={(event) => setSelectedSeriesKey(event.target.value)}
@@ -358,10 +382,22 @@ export default function NewListingPage() {
                       {series.market} · {series.grade}
                     </option>
                   ))}
-                </select>
+                </select>}
+                {seriesMode === 'manual' && (
+                  <div className="grid gap-3 sm:grid-cols-2">
+                    <label className="text-sm font-medium">Mandi / market (optional)
+                      <input value={manualMarket} onChange={(event) => setManualMarket(event.target.value)} maxLength={100} placeholder="Enter a mandi or market" className="mt-2 w-full rounded-xl border border-stone-300 bg-white px-4 py-3 text-sm" />
+                    </label>
+                    <label className="text-sm font-medium">Grade (optional)
+                      <input value={manualGrade} onChange={(event) => setManualGrade(event.target.value)} maxLength={100} placeholder="Enter a grade" className="mt-2 w-full rounded-xl border border-stone-300 bg-white px-4 py-3 text-sm" />
+                    </label>
+                    <p className="text-xs leading-5 text-stone-500 sm:col-span-2">If this market and grade are not in the pricing model, your listing can still be published without model guidance.</p>
+                  </div>
+                )}
+                {seriesMode === 'none' && <p className="rounded-xl bg-amber-50 px-4 py-3 text-xs leading-5 text-amber-800">The listing will be published without a mandi, grade, or model price guidance.</p>}
                 {seriesError ? (
                   <p className="mt-2 text-xs leading-5 text-red-700">{seriesError}</p>
-                ) : !loadingSeries && seriesOptions.length === 0 ? (
+                ) : seriesMode !== 'supported' ? null : !loadingSeries && seriesOptions.length === 0 ? (
                   <p className="mt-2 text-xs leading-5 text-stone-500">
                     No supported historical series has enough reports for this district and variety.
                   </p>
@@ -481,6 +517,13 @@ export default function NewListingPage() {
                   <p id="price-help" className="mt-3 rounded-xl bg-amber-50 px-4 py-3 text-sm leading-6 text-amber-800">
                     This CatBoost estimate uses a report from {pricePrediction.features.lastReportDate} ({recentReportGap} days ago). It is historical guidance and will not be used to flag this asking price.
                   </p>
+                ) : seriesMode !== 'supported' || !selectedSeries ? (
+                  <p
+                    id="price-help"
+                    className="mt-2 text-xs leading-5 text-stone-500"
+                  >
+                    Set your asking price manually. Without a supported mandi and grade, no model range check will be applied.
+                  </p>
                 ) : (
                   <p
                     id="price-help"
@@ -508,7 +551,7 @@ export default function NewListingPage() {
                   <p className="mt-2 text-sm text-emerald-200">
                     {selectedVariety.name} ·{' '}
                     {selectedMerchant?.district || 'Select a merchant'}
-                    {selectedSeries ? ` · ${selectedSeries.market} · ${selectedSeries.grade}` : ''}
+                    {listingMarket ? ` · ${listingMarket}` : ''}{listingGrade ? ` · ${listingGrade}` : ''}
                   </p>
                 </div>
 
@@ -565,6 +608,10 @@ export default function NewListingPage() {
                     <p className="py-4 text-sm leading-6 text-emerald-200">
                       Select a merchant to choose its district’s supported market series.
                     </p>
+                  ) : seriesMode === 'none' ? (
+                    <p className="py-4 text-sm leading-6 text-emerald-200">Your asking price will be published without model guidance.</p>
+                  ) : seriesMode === 'manual' ? (
+                    <p className="py-4 text-sm leading-6 text-emerald-200">Your listing can use the mandi and grade you enter. Price guidance may not be available for custom values.</p>
                   ) : seriesOptions.length === 0 && !loadingSeries ? (
                     <p className="py-4 text-sm leading-6 text-emerald-200">
                       No supported market and grade history is available for this district and variety.
@@ -614,7 +661,7 @@ export default function NewListingPage() {
 
               <button
                 type="submit"
-                disabled={submitting || !selectedMerchant || !selectedSeries || !pricePrediction}
+                disabled={submitting || !selectedMerchant || merchantLoading}
                 className="mt-6 flex w-full cursor-pointer items-center justify-center gap-3 rounded-xl bg-emerald-700 px-5 py-3.5 text-sm font-semibold text-white shadow-sm transition hover:bg-emerald-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:bg-stone-300 disabled:shadow-none"
               >
                 {submitting ? 'Publishing...' : 'Publish listing'}
@@ -623,8 +670,8 @@ export default function NewListingPage() {
 
               <p className="mt-3 text-center text-xs leading-5 text-stone-500">
                 {!selectedMerchant
-                  ? 'Register a merchant shop to publish a listing.'
-                  : 'Review your details before publishing.'}
+                  ? 'Sign in to your merchant account to publish a listing.'
+                  : 'This listing will be added to your signed-in merchant account.'}
               </p>
             </section>
           </aside>

@@ -6,6 +6,7 @@ import User from '@/models/User';
 import Listing from '@/models/Listing';
 import Worker from '@/models/Worker';
 import { uploadMerchantImage, deleteMerchantImage } from '@/lib/cloudinary';
+import { hashPassword } from '@/lib/merchant-auth';
 
 export async function POST(req) {
   let user;
@@ -15,6 +16,7 @@ export async function POST(req) {
     const formData = await req.formData();
     const name= formData.get('name')?.trim();
     const phone= formData.get('phone')?.trim();
+    const password = formData.get('password');
     const shopName= formData.get('shopName')?.trim();
      const district = formData.get('district')?.trim();
     const state = formData.get('state')?.trim();
@@ -24,9 +26,9 @@ export async function POST(req) {
     const longitudeValue = formData.get('longitude')?.trim();
     const profileImage = formData.get('profileImage');
 
-    if (![name, phone, shopName, district, state, pincode].every(Boolean)){
+    if (![name, phone, shopName, district, state, pincode, password].every(Boolean) || password.length < 8){
       return NextResponse.json(
-        {error : 'All fields (name, phone, shopName, district, state, pincode) are required.'},
+        {error : 'Name, phone, shop, district, state, pincode, and a password of at least 8 characters are required.'},
         {status: 400}
       );
     }
@@ -71,6 +73,7 @@ export async function POST(req) {
       phone,
       role: 'MERCHANT',
       preferredLang,
+      passwordHash: await hashPassword(password),
 
     });
     let profileImageUrl=null;
@@ -96,7 +99,10 @@ export async function POST(req) {
     })
 
     return NextResponse.json(
-      { success: true, data: { ...toApiObject(user), merchant: toApiObject(merchant) } },
+      { success: true, data: {
+        id: String(user._id), name: user.name, phone: user.phone, role: user.role,
+        preferredLang: user.preferredLang, merchant: toApiObject(merchant),
+      } },
       { status: 201 }
     );
   } catch (error) {

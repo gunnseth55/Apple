@@ -1,12 +1,11 @@
 import { NextResponse } from "next/server";
-import mongoose from "mongoose";
 import Review from "@/models/Review";
 import Merchant from "@/models/Merchant";
-import connectDB from "@/lib/mongodb";
+import { connectToDatabase } from "@/lib/mongodb";
 
-export async function POST(request:Request){
+export async function POST(request){
     try{
-        await connectDB();
+        await connectToDatabase();
         const body=await request.json()
           const {
             merchantId,
@@ -15,7 +14,7 @@ export async function POST(request:Request){
             comment
         } = body;
           if (
-            !mongoose.isValidObjectId(merchantId) ||
+            typeof merchantId !== "string" ||
             typeof reviewerName !== "string" ||
             !reviewerName.trim() ||
             !Number.isInteger(rating) ||

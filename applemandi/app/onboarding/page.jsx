@@ -7,6 +7,7 @@ export default function MerchantOnboarding() {
   const [formData, setFormData] = useState({
     name: '',
     phone: '',
+    password: '',
     shopName: '',
     district: 'Shimla',
     state: 'Himachal Pradesh',
@@ -83,6 +84,9 @@ export default function MerchantOnboarding() {
     </div>
     <div className="py-10 px-10 absolute right-0">
      ALREADY A MERCHANT?
+       <Link href="/merchant/account">
+      <p className="p-2 border-2 bg-emerald-600 text-white rounded-sm mb-2">Sign in to your account</p>
+      </Link>
        <Link href="/merchant/listings/new">
       <p className="p-2 border-2 bg-emerald-600 text-white rounded-sm mb-2 ">Manage your listings here</p>
       </Link>
@@ -176,6 +180,22 @@ export default function MerchantOnboarding() {
                 className="w-full p-2.5 rounded-md border border-neutral-300"
               />
             </div>
+
+          </div>
+
+          <div>
+            <label className="block font-semibold mb-1.5">Password *</label>
+            <input
+              type="password"
+              name="password"
+              required
+              minLength={8}
+              autoComplete="new-password"
+              placeholder="At least 8 characters"
+              value={formData.password}
+              onChange={handleChange}
+              className="w-full p-2.5 rounded-md border border-neutral-300"
+            />
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -261,6 +281,7 @@ export default function MerchantOnboarding() {
               setFormData({
                 name: '',
                 phone: '',
+                password: '',
                 shopName: '',
                 district: 'Shimla',
                 state: 'Himachal Pradesh',

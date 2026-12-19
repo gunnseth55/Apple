@@ -3,6 +3,7 @@ import { connectToDatabase } from '@/lib/mongodb';
 import { toApiObject } from '@/lib/mongo-json';
 import Merchant from '@/models/Merchant';
 import Listing from '@/models/Listing';
+import { getMerchantSession } from '@/lib/merchant-auth';
 
 const PYTHON_ENGINE_URL = process.env.PRICING_ENGINE_URL || 'http://127.0.0.1:8001';
 
@@ -31,32 +32,47 @@ async function fetchModelPrediction({ variety, district, market, grade }) {
 
 export async function POST(req) {
   try {
+    const session = getMerchantSession(req);
+    if (!session) {
+      return NextResponse.json({ error: 'Sign in to your merchant account before publishing a listing.' }, { status: 401 });
+    }
     await connectToDatabase();
     const body = await req.json();
-    const { merchantId, cropType = 'Apple', variety, market, grade, unit = 'kg' } = body;
+    const { cropType = 'Apple', variety, market, grade, unit = 'kg' } = body;
     const quantity = Number(body.quantity);
     const askingPricePerUnit = Number(body.askingPricePerUnit);
 
-    if (!merchantId || !variety || !market || !grade || !Number.isFinite(quantity) || quantity <= 0 || !Number.isFinite(askingPricePerUnit) || askingPricePerUnit < 0) {
+    if (!variety || typeof market !== 'string' || typeof grade !== 'string' || !Number.isFinite(quantity) || quantity <= 0 || !Number.isFinite(askingPricePerUnit) || askingPricePerUnit < 0) {
       return NextResponse.json(
-        { error: 'merchantId, variety, market, grade, a positive quantity, and a valid asking price are required.' },
+        { error: 'merchantId, variety, a positive quantity, and a valid asking price are required.' },
         { status: 400 }
       );
     }
 
-    const merchant = await Merchant.findById(merchantId);
+    const merchant = await Merchant.findOne({ userId: session.sub });
     if (!merchant) return NextResponse.json({ error: 'Merchant not found' }, { status: 404 });
 
-    const modelResult = await fetchModelPrediction({ variety, district: merchant.district, market, grade });
-    const { suggestedMinPrice, suggestedMaxPrice, expectedMedianPrice } = modelResult.prediction;
+    let modelResult = null;
+    let guidanceUnavailable = false;
+    if (market.trim() && grade.trim()) {
+      try {
+        modelResult = await fetchModelPrediction({ variety, district: merchant.district, market: market.trim(), grade: grade.trim() });
+      } catch (error) {
+        guidanceUnavailable = true;
+        console.warn('Publishing listing without model guidance:', error.message);
+      }
+    } else {
+      guidanceUnavailable = true;
+    }
+    const { suggestedMinPrice = null, suggestedMaxPrice = null, expectedMedianPrice = null } = modelResult?.prediction || {};
     const kilogramsPerUnit = { kg: 1, quintal: 100, crate: 20, Carton: 20 }[unit] || 1;
     const askingPricePerKg = askingPricePerUnit / kilogramsPerUnit;
-    const priceGuidanceStale = modelResult.features.daysSincePreviousReport > 90;
-    const status = !priceGuidanceStale && (askingPricePerKg < suggestedMinPrice * 0.6 || askingPricePerKg > suggestedMaxPrice * 1.4)
+    const priceGuidanceStale = modelResult ? modelResult.features.daysSincePreviousReport > 90 : false;
+    const status = modelResult && !priceGuidanceStale && (askingPricePerKg < suggestedMinPrice * 0.6 || askingPricePerKg > suggestedMaxPrice * 1.4)
       ? 'FLAGGED_ANOMALY'
       : 'ACTIVE';
     const listing = await Listing.create({
-      merchantId, cropType, variety, market, grade, quantity, unit, askingPricePerUnit,
+      merchantId, cropType, variety, market: market.trim(), grade: grade.trim(), quantity, unit, askingPricePerUnit,
       suggestedMinPrice, suggestedMaxPrice, status,
     });
 
@@ -66,11 +82,12 @@ export async function POST(req) {
         data: toApiObject(listing),
         modelDetails: {
           district: merchant.district,
-          market,
-          grade,
+          market: market.trim(),
+          grade: grade.trim(),
           expectedMedian: expectedMedianPrice,
           suggestedRange: [suggestedMinPrice, suggestedMaxPrice],
           priceGuidanceStale,
+          guidanceUnavailable,
           isAnomaly: status === 'FLAGGED_ANOMALY',
         },
       },

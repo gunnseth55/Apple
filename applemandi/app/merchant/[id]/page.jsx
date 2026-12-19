@@ -75,6 +75,13 @@ export default function MerchantPage(){
             <>
             <li key={listing.id} className="rounded-lg border p-4 hover:border-2">
               <h3 className="font-semibold">{listing.variety}</h3>
+              {(listing.market || listing.grade) && (
+                <p className="text-sm text-gray-600">
+                  {listing.market ? `Mandi: ${listing.market}` : ''}
+                  {listing.market && listing.grade ? ' · ' : ''}
+                  {listing.grade ? `Grade: ${listing.grade}` : ''}
+                </p>
+              )}
               <p>Available: {listing.quantity} {listing.unit}</p>
               <p>Price: ₹{listing.askingPricePerUnit} per {listing.unit}</p>
               <div className='border text-center ml-8 mr-8 hover:bg-gray-700 hover:text-amber-50 '>

@@ -13,7 +13,7 @@ export default function MarketPlace() {
     let active=true;
     async function loadOrchardists(){
         try{
-            const response=await fetch('/api/merchants/top', { cache: 'no-store' });
+            const response=await fetch('/api/merchants', { cache: 'no-store' });
             if(!response.ok)throw new Error("Could not load the Merchants")
             const result=await response.json()
             if(active)setOrchardists(result.data ?? [])
@@ -40,7 +40,10 @@ export default function MarketPlace() {
   }
 
     return(
-        <div className='p-4'>
+        <div className='p-4 px-18 py-10'>
+          <Link href="/" className='navbar-link hover:font-bold'>
+            HOME
+          </Link>
         <div className='flex flex-col items-center p-6'>
             <h1 className='text-2xl font-semibold'>This is the MarketPlace</h1>
             <p>Merchants</p>

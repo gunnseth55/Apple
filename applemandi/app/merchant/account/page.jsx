@@ -1,0 +1,228 @@
+'use client';
+
+import Link from 'next/link';
+import { useEffect, useState } from 'react';
+
+const initialProfile = {
+  name: '', phone: '', shopName: '', district: '', state: 'Himachal Pradesh', pincode: '',
+  preferredLang: 'hi', latitude: '', longitude: '',
+};
+
+export default function MerchantAccountPage() {
+  const [profile, setProfile] = useState(initialProfile);
+  const [dashboard, setDashboard] = useState({ listings: [], reviews: [], ordersAvailable: false });
+  const [signedIn, setSignedIn] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const [message, setMessage] = useState('');
+  const [password, setPassword] = useState('');
+  const [currentPassword, setCurrentPassword] = useState('');
+  const [newPassword, setNewPassword] = useState('');
+  const [profileImage, setProfileImage] = useState(null);
+
+  const loadProfile = async () => {
+    const response = await fetch('/api/merchant/account', { cache: 'no-store' });
+    if (response.ok) {
+      const result = await response.json();
+      setProfile({ ...initialProfile, ...result.data, latitude: result.data.latitude ?? '', longitude: result.data.longitude ?? '' });
+      setDashboard({
+        listings: result.data.listings ?? [],
+        reviews: result.data.reviews ?? [],
+        ordersAvailable: Boolean(result.data.ordersAvailable),
+      });
+      setSignedIn(true);
+    } else {
+      setSignedIn(false);
+    }
+    setLoading(false);
+  };
+
+  useEffect(() => { loadProfile().catch(() => { setError('Could not reach the account service.'); setLoading(false); }); }, []);
+
+  const handleLogin = async (event) => {
+    event.preventDefault();
+    setBusy(true); setError('');
+    try {
+      const response = await fetch('/api/merchant/login', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ phone: profile.phone, password }),
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || 'Sign in failed.');
+      setPassword('');
+      await loadProfile();
+    } catch (reason) { setError(reason.message); }
+    finally { setBusy(false); }
+  };
+
+  const handleSave = async (event) => {
+    event.preventDefault();
+    setBusy(true); setError(''); setMessage('');
+    try {
+      const payload = new FormData();
+      for (const key of ['name', 'phone', 'shopName', 'district', 'state', 'pincode', 'preferredLang', 'latitude', 'longitude']) {
+        payload.append(key, profile[key] ?? '');
+      }
+      if (profileImage) payload.append('profileImage', profileImage);
+      if (currentPassword || newPassword) {
+        payload.append('currentPassword', currentPassword);
+        payload.append('newPassword', newPassword);
+      }
+      const response = await fetch('/api/merchant/account', { method: 'PATCH', body: payload });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || 'Could not save changes.');
+      setCurrentPassword(''); setNewPassword(''); setProfileImage(null);
+      setMessage('Your profile has been updated.');
+      await loadProfile();
+    } catch (reason) { setError(reason.message); }
+    finally { setBusy(false); }
+  };
+
+  const handleLogout = async () => {
+    await fetch('/api/merchant/login', { method: 'DELETE' });
+    setSignedIn(false); setProfile(initialProfile); setMessage(''); setError('');
+  };
+
+  const update = (event) => setProfile((current) => ({ ...current, [event.target.name]: event.target.value }));
+
+  return (
+    <main className="mx-auto w-full max-w-3xl px-5 py-10">
+      <Link href="/" className="text-sm text-emerald-700 hover:underline">← Home</Link>
+      <div className="mt-5 rounded-3xl border border-emerald-100 bg-white p-6 shadow-xl sm:p-9">
+        <p className="text-sm font-semibold uppercase tracking-widest text-emerald-700">Merchant portal</p>
+        <h1 className="mt-2 text-3xl font-bold text-slate-900">{signedIn ? `Welcome, ${profile.name}` : 'Merchant sign in'}</h1>
+        <p className="mt-2 text-slate-600">Sign in to manage your merchant profile separately from the marketplace.</p>
+
+        {error && <p role="alert" className="mt-5 rounded-lg bg-red-50 p-3 text-sm text-red-800">{error}</p>}
+        {message && <p role="status" className="mt-5 rounded-lg bg-emerald-50 p-3 text-sm text-emerald-800">{message}</p>}
+
+        {loading ? <p className="mt-7 text-slate-500">Loading your account…</p> : signedIn ? (
+          <>
+            <section className="mt-7" aria-label="Merchant dashboard">
+              <div className="flex flex-wrap items-end justify-between gap-3 rounded-2xl bg-emerald-950 p-5 text-white sm:p-6">
+                <div>
+                  <p className="text-xs font-semibold uppercase tracking-widest text-emerald-300">Merchant dashboard</p>
+                  <h2 className="mt-2 text-xl font-semibold">{profile.shopName}</h2>
+                  <p className="mt-1 text-sm text-emerald-100">{profile.district}, {profile.state}</p>
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  <Link href="#my-listings" className="rounded-lg border border-white/30 px-4 py-2 text-sm font-semibold hover:bg-white/10">Manage listings</Link>
+                  <Link href="/merchant/listings/new" className="rounded-lg bg-lime-300 px-4 py-2 text-sm font-semibold text-emerald-950 hover:bg-lime-200">Add listing</Link>
+                  <button type="button" onClick={handleLogout} className="rounded-lg border border-white/30 px-4 py-2 text-sm font-semibold hover:bg-white/10">Sign out</button>
+                </div>
+              </div>
+
+              <div className="mt-4 grid gap-3 sm:grid-cols-3">
+                <div className="rounded-xl border border-slate-200 p-4"><p className="text-sm text-slate-500">Your listings</p><p className="mt-1 text-2xl font-bold text-slate-900">{dashboard.listings.length}</p></div>
+                <div className="rounded-xl border border-slate-200 p-4"><p className="text-sm text-slate-500">Reviews</p><p className="mt-1 text-2xl font-bold text-slate-900">{dashboard.reviews.length}</p></div>
+                <div className="rounded-xl border border-slate-200 p-4"><p className="text-sm text-slate-500">Orders</p><p className="mt-1 text-sm font-semibold text-amber-800">Not available yet</p></div>
+              </div>
+
+              <section id="my-listings" className="mt-6 scroll-mt-6">
+                <div className="flex items-center justify-between gap-3">
+                  <h2 className="text-lg font-semibold text-slate-900">Your listings</h2>
+                  <Link href="/merchant/listings/new" className="text-sm font-semibold text-emerald-700 hover:underline">+ Add listing</Link>
+                </div>
+                {dashboard.listings.length ? (
+                  <div className="mt-3 space-y-3">
+                    {dashboard.listings.map((listing) => (
+                      <article key={listing.id} className="rounded-xl border border-slate-200 p-4">
+                        <div className="flex flex-wrap items-start justify-between gap-3">
+                          <div>
+                            <h3 className="font-semibold text-slate-900">{listing.variety}</h3>
+                            <p className="mt-1 text-sm text-slate-500">{listing.market || 'Market not specified'}{listing.grade ? ` · Grade ${listing.grade}` : ''}</p>
+                          </div>
+                          <span className="rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-800">{listing.status}</span>
+                        </div>
+                        <p className="mt-3 text-sm text-slate-700">{Number(listing.quantity).toLocaleString('en-IN')} {listing.unit} · ₹{Number(listing.askingPricePerUnit).toLocaleString('en-IN')} / {listing.unit}</p>
+                      </article>
+                    ))}
+                  </div>
+                ) : <p className="mt-3 rounded-xl bg-slate-50 p-4 text-sm text-slate-500">You haven’t added any listings yet.</p>}
+              </section>
+
+              <section className="mt-6">
+                <h2 className="text-lg font-semibold text-slate-900">Recent reviews</h2>
+                {dashboard.reviews.length ? (
+                  <div className="mt-3 space-y-3">
+                    {dashboard.reviews.map((review) => (
+                      <article key={review.id} className="rounded-xl border border-slate-200 p-4">
+                        <div className="flex flex-wrap justify-between gap-2"><h3 className="font-semibold text-slate-900">{review.reviewerName}</h3><span className="text-sm font-semibold text-amber-700">{review.rating}/5</span></div>
+                        <p className="mt-2 text-sm leading-6 text-slate-600">{review.comment}</p>
+                      </article>
+                    ))}
+                  </div>
+                ) : <p className="mt-3 rounded-xl bg-slate-50 p-4 text-sm text-slate-500">No reviews have been posted for your shop yet.</p>}
+              </section>
+
+              <section className="mt-6 rounded-xl border border-amber-200 bg-amber-50 p-4">
+                <h2 className="font-semibold text-amber-950">Orders</h2>
+                <p className="mt-1 text-sm text-amber-900">Order tracking isn’t available in AppleMandi yet. When orders are added, they’ll appear here.</p>
+              </section>
+            </section>
+
+            <h2 className="mt-8 text-lg font-semibold text-slate-900">Edit profile</h2>
+            <form onSubmit={handleSave} className="mt-7 grid gap-4 sm:grid-cols-2">
+              <label className="text-sm font-medium text-slate-700">Owner name
+                <input className="mt-1 w-full rounded-lg border border-slate-300 p-3" name="name" required value={profile.name} onChange={update} />
+              </label>
+              <label className="text-sm font-medium text-slate-700">Login phone
+                <input className="mt-1 w-full rounded-lg border border-slate-300 p-3" name="phone" type="tel" required value={profile.phone} onChange={update} />
+              </label>
+              <label className="text-sm font-medium text-slate-700 sm:col-span-2">Shop / orchard name
+                <input className="mt-1 w-full rounded-lg border border-slate-300 p-3" name="shopName" required value={profile.shopName} onChange={update} />
+              </label>
+              <label className="text-sm font-medium text-slate-700">District
+                <input className="mt-1 w-full rounded-lg border border-slate-300 p-3" name="district" required value={profile.district} onChange={update} />
+              </label>
+              <label className="text-sm font-medium text-slate-700">State
+                <input className="mt-1 w-full rounded-lg border border-slate-300 p-3" name="state" required value={profile.state} onChange={update} />
+              </label>
+              <label className="text-sm font-medium text-slate-700">Pincode
+                <input className="mt-1 w-full rounded-lg border border-slate-300 p-3" name="pincode" required value={profile.pincode} onChange={update} />
+              </label>
+              <label className="text-sm font-medium text-slate-700">Preferred language
+                <select className="mt-1 w-full rounded-lg border border-slate-300 p-3" name="preferredLang" value={profile.preferredLang} onChange={update}>
+                  <option value="hi">Hindi</option><option value="en">English</option>
+                </select>
+              </label>
+              <label className="text-sm font-medium text-slate-700">Latitude (optional)
+                <input className="mt-1 w-full rounded-lg border border-slate-300 p-3" name="latitude" type="number" step="any" value={profile.latitude} onChange={update} />
+              </label>
+              <label className="text-sm font-medium text-slate-700">Longitude (optional)
+                <input className="mt-1 w-full rounded-lg border border-slate-300 p-3" name="longitude" type="number" step="any" value={profile.longitude} onChange={update} />
+              </label>
+              <label className="text-sm font-medium text-slate-700 sm:col-span-2">Shop photo (PNG, JPEG, or WebP; max 5 MB)
+                <input className="mt-1 block w-full rounded-lg border border-slate-300 p-3" type="file" accept="image/png,image/jpeg,image/webp" onChange={(event) => setProfileImage(event.target.files?.[0] ?? null)} />
+              </label>
+              <div className="rounded-xl bg-slate-50 p-4 sm:col-span-2">
+                <h2 className="font-semibold text-slate-900">Change password</h2>
+                <p className="mt-1 text-xs text-slate-500">Leave both fields blank to keep your current password.</p>
+                <div className="mt-3 grid gap-3 sm:grid-cols-2">
+                  <input className="rounded-lg border border-slate-300 p-3" type="password" autoComplete="current-password" placeholder="Current password" value={currentPassword} onChange={(event) => setCurrentPassword(event.target.value)} />
+                  <input className="rounded-lg border border-slate-300 p-3" type="password" minLength={8} autoComplete="new-password" placeholder="New password (8+ characters)" value={newPassword} onChange={(event) => setNewPassword(event.target.value)} />
+                </div>
+              </div>
+              <div className="flex flex-wrap gap-3 sm:col-span-2">
+                <button disabled={busy} className="rounded-lg bg-emerald-700 px-5 py-3 font-semibold text-white hover:bg-emerald-800 disabled:opacity-60">{busy ? 'Saving…' : 'Save profile'}</button>
+                <button type="button" onClick={handleLogout} className="rounded-lg border border-slate-300 px-5 py-3 font-semibold text-slate-700 hover:bg-slate-50">Sign out</button>
+              </div>
+            </form>
+          </>
+        ) : (
+          <form onSubmit={handleLogin} className="mt-7 grid gap-4">
+            <label className="text-sm font-medium text-slate-700">Phone number
+              <input className="mt-1 w-full rounded-lg border border-slate-300 p-3" name="phone" type="tel" autoComplete="username" required value={profile.phone} onChange={update} />
+            </label>
+            <label className="text-sm font-medium text-slate-700">Password
+              <input className="mt-1 w-full rounded-lg border border-slate-300 p-3" type="password" autoComplete="current-password" required value={password} onChange={(event) => setPassword(event.target.value)} />
+            </label>
+            <button disabled={busy} className="rounded-lg bg-emerald-700 px-5 py-3 font-semibold text-white hover:bg-emerald-800 disabled:opacity-60">{busy ? 'Signing in…' : 'Sign in'}</button>
+            <p className="text-sm text-slate-500">New merchant? <Link className="font-semibold text-emerald-700 hover:underline" href="/onboarding">Create an account</Link></p>
+          </form>
+        )}
+      </div>
+    </main>
+  );
+}
