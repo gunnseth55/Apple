@@ -38,7 +38,12 @@ export default function MerchantAccountPage() {
     setLoading(false);
   };
 
-  useEffect(() => { loadProfile().catch(() => { setError('Could not reach the account service.'); setLoading(false); }); }, []);
+  useEffect(() => {
+    const timeout = window.setTimeout(() => {
+      loadProfile().catch(() => { setError('Could not reach the account service.'); setLoading(false); });
+    }, 0);
+    return () => window.clearTimeout(timeout);
+  }, []);
 
   const handleLogin = async (event) => {
     event.preventDefault();
@@ -95,6 +100,7 @@ export default function MerchantAccountPage() {
         <p className="mt-2 text-slate-600">Sign in to manage your merchant profile separately from the marketplace.</p>
 
         {error && <p role="alert" className="mt-5 rounded-lg bg-red-50 p-3 text-sm text-red-800">{error}</p>}
+        {!signedIn && error.includes('Complete merchant setup') && <Link href="/onboarding" className="mt-3 inline-block text-sm font-semibold text-emerald-700 underline">Restore your shop profile</Link>}
         {message && <p role="status" className="mt-5 rounded-lg bg-emerald-50 p-3 text-sm text-emerald-800">{message}</p>}
 
         {loading ? <p className="mt-7 text-slate-500">Loading your account…</p> : signedIn ? (

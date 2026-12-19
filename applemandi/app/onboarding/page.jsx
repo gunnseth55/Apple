@@ -275,6 +275,9 @@ export default function MerchantOnboarding() {
             Manage Listings
           </button>
           </Link>
+          <Link href="/merchant/account" className="mt-4 ml-3 inline-block py-2 px-4 text-emerald-700 underline">
+            Sign in to merchant account
+          </Link>
           <button
             onClick={() => {
               setCreatedMerchant(null);

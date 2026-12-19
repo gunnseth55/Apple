@@ -6,10 +6,11 @@ import User from '@/models/User';
 import Listing from '@/models/Listing';
 import Worker from '@/models/Worker';
 import { uploadMerchantImage, deleteMerchantImage } from '@/lib/cloudinary';
-import { hashPassword } from '@/lib/merchant-auth';
+import { hashPassword, verifyPassword } from '@/lib/merchant-auth';
 
 export async function POST(req) {
   let user;
+  let createdUser = false;
   let uploadedImage;
   try {
     await connectToDatabase();
@@ -26,7 +27,7 @@ export async function POST(req) {
     const longitudeValue = formData.get('longitude')?.trim();
     const profileImage = formData.get('profileImage');
 
-    if (![name, phone, shopName, district, state, pincode, password].every(Boolean) || password.length < 8){
+    if (![name, phone, shopName, district, state, pincode, password].every(Boolean) || typeof password !== 'string' || password.length < 8){
       return NextResponse.json(
         {error : 'Name, phone, shop, district, state, pincode, and a password of at least 8 characters are required.'},
         {status: 400}
@@ -68,14 +69,31 @@ export async function POST(req) {
         { status: 400 }
       );
     }
-    user=await User.create({
-      name, 
-      phone,
-      role: 'MERCHANT',
-      preferredLang,
-      passwordHash: await hashPassword(password),
-
-    });
+    const existingUser = await User.findOne({ phone }).select('+passwordHash');
+    if (existingUser) {
+      if (existingUser.role !== 'MERCHANT') {
+        return NextResponse.json({ error: 'This phone number belongs to a non-merchant account.' }, { status: 409 });
+      }
+      if (!(await verifyPassword(password, existingUser.passwordHash))) {
+        return NextResponse.json({ error: 'This phone number already has an account. Enter that account password to restore its shop profile.' }, { status: 401 });
+      }
+      if (await Merchant.exists({ userId: existingUser._id })) {
+        return NextResponse.json({ error: 'This account already has a shop profile. Sign in to manage it.' }, { status: 409 });
+      }
+      user = existingUser;
+      user.name = name;
+      user.preferredLang = preferredLang;
+      await user.save();
+    } else {
+      user = await User.create({
+        name,
+        phone,
+        role: 'MERCHANT',
+        preferredLang,
+        passwordHash: await hashPassword(password),
+      });
+      createdUser = true;
+    }
     let profileImageUrl=null;
     let profileImagePublicId= null;
 
@@ -106,7 +124,7 @@ export async function POST(req) {
       { status: 201 }
     );
   } catch (error) {
-      if (user) {
+      if (user && createdUser) {
       await User.deleteOne({ _id: user._id }).catch(() => {});
     }
 

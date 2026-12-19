@@ -14,7 +14,7 @@ export async function GET(request) {
     if (!session) return NextResponse.json({ error: 'Please sign in to manage your profile.' }, { status: 401 });
     await connectToDatabase();
     const merchant = await Merchant.findOne({ userId: session.sub }).lean();
-    if (!merchant) return NextResponse.json({ error: 'Merchant profile not found.' }, { status: 404 });
+    if (!merchant) return NextResponse.json({ error: 'No shop profile is linked to this login. Complete merchant setup to restore it.' }, { status: 404 });
     const user = await User.findById(session.sub).select('name phone preferredLang').lean();
     if (!user) return NextResponse.json({ error: 'Merchant account not found.' }, { status: 404 });
     const merchantId = String(merchant._id);

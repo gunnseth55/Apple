@@ -16,7 +16,7 @@ export async function POST(request) {
       return NextResponse.json({ error: 'Phone number or password is incorrect.' }, { status: 401 });
     }
     const merchant = await Merchant.findOne({ userId: user._id });
-    if (!merchant) return NextResponse.json({ error: 'Merchant profile not found.' }, { status: 404 });
+    if (!merchant) return NextResponse.json({ error: 'Your merchant login is valid, but its shop profile is missing. Complete merchant setup to restore it.' }, { status: 409 });
     const response = NextResponse.json({ success: true });
     return setMerchantSessionCookie(response, createMerchantSession(user._id));
   } catch (error) {

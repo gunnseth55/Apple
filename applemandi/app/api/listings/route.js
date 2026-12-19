@@ -44,13 +44,13 @@ export async function POST(req) {
 
     if (!variety || typeof market !== 'string' || typeof grade !== 'string' || !Number.isFinite(quantity) || quantity <= 0 || !Number.isFinite(askingPricePerUnit) || askingPricePerUnit < 0) {
       return NextResponse.json(
-        { error: 'merchantId, variety, a positive quantity, and a valid asking price are required.' },
+        { error: 'A variety, positive quantity, and valid asking price are required.' },
         { status: 400 }
       );
     }
 
     const merchant = await Merchant.findOne({ userId: session.sub });
-    if (!merchant) return NextResponse.json({ error: 'Merchant not found' }, { status: 404 });
+    if (!merchant) return NextResponse.json({ error: 'No shop profile is linked to this login. Complete merchant setup to restore it before publishing.' }, { status: 404 });
 
     let modelResult = null;
     let guidanceUnavailable = false;
@@ -72,7 +72,7 @@ export async function POST(req) {
       ? 'FLAGGED_ANOMALY'
       : 'ACTIVE';
     const listing = await Listing.create({
-      merchantId, cropType, variety, market: market.trim(), grade: grade.trim(), quantity, unit, askingPricePerUnit,
+      merchantId: String(merchant._id), cropType, variety, market: market.trim(), grade: grade.trim(), quantity, unit, askingPricePerUnit,
       suggestedMinPrice, suggestedMaxPrice, status,
     });
 

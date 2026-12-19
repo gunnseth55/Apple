@@ -18,6 +18,7 @@ export default function NewListingPage() {
   const [selectedMerchant, setSelectedMerchant] = useState(null);
   const [merchantLoading, setMerchantLoading] = useState(true);
   const [merchantError, setMerchantError] = useState('');
+  const [needsSetup, setNeedsSetup] = useState(false);
   const [selectedVariety, setSelectedVariety] = useState(VARIETIES[0]);
   const [seriesOptions, setSeriesOptions] = useState([]);
   const [selectedSeriesKey, setSelectedSeriesKey] = useState('');
@@ -40,11 +41,16 @@ export default function NewListingPage() {
       try {
         const res = await fetch('/api/merchant/account', { cache: 'no-store' });
         const json = await res.json();
-        if (!res.ok) throw new Error(json.error || 'Sign in to your merchant account before adding a listing.');
+        if (!res.ok) {
+          const error = new Error(json.error || 'Sign in to your merchant account before adding a listing.');
+          error.status = res.status;
+          throw error;
+        }
         setMerchants([json.data]);
         setSelectedMerchant(json.data);
       } catch (err) {
         setMerchantError(err.message || 'Could not load your merchant account.');
+        setNeedsSetup(err.status === 404);
       } finally {
         setMerchantLoading(false);
       }
@@ -105,13 +111,12 @@ export default function NewListingPage() {
   const listingGrade = seriesMode === 'supported'
     ? selectedSeries?.grade || ''
     : seriesMode === 'manual' ? manualGrade.trim() : '';
+  const hasSelectedPredictionSeries = Boolean(selectedMerchant && selectedSeries && seriesMode === 'supported');
+  const visiblePrediction = hasSelectedPredictionSeries ? pricePrediction : null;
+  const visiblePredicting = hasSelectedPredictionSeries && predicting;
 
   useEffect(() => {
-    if (!selectedMerchant || !selectedSeries || seriesMode !== 'supported') {
-      setPricePrediction(null);
-      setPredicting(false);
-      return;
-    }
+    if (!selectedMerchant || !selectedSeries || seriesMode !== 'supported') return;
 
     let active = true;
     async function getPrediction() {
@@ -138,17 +143,17 @@ export default function NewListingPage() {
 
     getPrediction();
     return () => { active = false; };
-  }, [selectedSeriesKey, seriesOptions, selectedMerchant, selectedVariety, seriesMode]);
+  }, [selectedSeriesKey, selectedSeries, seriesOptions, selectedMerchant, selectedVariety, seriesMode]);
 
   const numPrice = Number(price);
   const kilogramsPerUnit = { kg: 1, quintal: 100, crate: 20, Carton: 20 }[unit] || 1;
   const pricePerKg = numPrice / kilogramsPerUnit;
-  const minLimit = pricePrediction?.prediction?.suggestedMinPrice;
-  const maxLimit = pricePrediction?.prediction?.suggestedMaxPrice;
-  const recentReportGap = pricePrediction?.features?.daysSincePreviousReport;
+  const minLimit = visiblePrediction?.prediction?.suggestedMinPrice;
+  const maxLimit = visiblePrediction?.prediction?.suggestedMaxPrice;
+  const recentReportGap = visiblePrediction?.features?.daysSincePreviousReport;
   const predictionIsStale = recentReportGap > 90;
-  const isAnomalyLow = pricePrediction && !predictionIsStale && price && pricePerKg < minLimit * 0.6;
-  const isAnomalyHigh = pricePrediction && !predictionIsStale && price && pricePerKg > maxLimit * 1.4;
+  const isAnomalyLow = visiblePrediction && !predictionIsStale && price && pricePerKg < minLimit * 0.6;
+  const isAnomalyHigh = visiblePrediction && !predictionIsStale && price && pricePerKg > maxLimit * 1.4;
   const isAnomaly = isAnomalyLow || isAnomalyHigh;
 
   const handleSubmit = async (e) => {
@@ -289,7 +294,10 @@ export default function NewListingPage() {
                 ))}
               </select>
               {!selectedMerchant && !merchantLoading && (
-                <p className="mt-2 text-sm text-red-700">{merchantError || 'Sign in to your merchant account to add a listing.'} <Link className="font-semibold underline" href="/merchant/account">Sign in</Link></p>
+                <p className="mt-2 text-sm text-red-700">
+                  {merchantError || 'Sign in to your merchant account to add a listing.'}{' '}
+                  <Link className="font-semibold underline" href={needsSetup ? '/onboarding' : '/merchant/account'}>{needsSetup ? 'Restore shop profile' : 'Sign in'}</Link>
+                </p>
               )}
 
               <fieldset className="mt-7">
@@ -515,7 +523,7 @@ export default function NewListingPage() {
                   </p>
                 ) : predictionIsStale ? (
                   <p id="price-help" className="mt-3 rounded-xl bg-amber-50 px-4 py-3 text-sm leading-6 text-amber-800">
-                    This CatBoost estimate uses a report from {pricePrediction.features.lastReportDate} ({recentReportGap} days ago). It is historical guidance and will not be used to flag this asking price.
+                    This CatBoost estimate uses a report from {visiblePrediction.features.lastReportDate} ({recentReportGap} days ago). It is historical guidance and will not be used to flag this asking price.
                   </p>
                 ) : seriesMode !== 'supported' || !selectedSeries ? (
                   <p
@@ -558,20 +566,20 @@ export default function NewListingPage() {
                 <div
                   className="p-6"
                   aria-live="polite"
-                  aria-busy={predicting}
+                  aria-busy={visiblePredicting}
                 >
-                  {predicting ? (
+                  {visiblePredicting ? (
                     <p className="py-4 text-sm text-emerald-200">
                       Finding your suggested price range...
                     </p>
-                  ) : pricePrediction ? (
+                  ) : visiblePrediction ? (
                     <>
                       <p className="text-xs text-emerald-200">
                         CatBoost model range per kg
                       </p>
                       <p className="mt-2 text-3xl font-semibold tracking-tight">
-                        ₹{pricePrediction.prediction.suggestedMinPrice}–₹
-                        {pricePrediction.prediction.suggestedMaxPrice}
+                        ₹{visiblePrediction.prediction.suggestedMinPrice}–₹
+                        {visiblePrediction.prediction.suggestedMaxPrice}
                       </p>
 
                       <div className="mt-5 flex items-center justify-between gap-3 rounded-xl bg-emerald-900 px-4 py-3 text-sm">
@@ -579,16 +587,16 @@ export default function NewListingPage() {
                           Expected median
                         </span>
                         <span className="font-semibold">
-                          ₹{pricePrediction.prediction.expectedMedianPrice}/kg
+                          ₹{visiblePrediction.prediction.expectedMedianPrice}/kg
                         </span>
                       </div>
 
                       <p className="mt-4 text-xs leading-5 text-emerald-200">
-                        The model uses the last reported price (₹{pricePrediction.features.previousPrice}/kg),
-                        the median of the previous seven reports (₹{pricePrediction.features.medianPrevious7}/kg),
-                        and a {pricePrediction.features.daysSincePreviousReport}-day report gap.
-                        Latest series report: {pricePrediction.features.lastReportDate}.
-                        Training data through: {pricePrediction.trainingDataThrough}.
+                        The model uses the last reported price (₹{visiblePrediction.features.previousPrice}/kg),
+                        the median of the previous seven reports (₹{visiblePrediction.features.medianPrevious7}/kg),
+                        and a {visiblePrediction.features.daysSincePreviousReport}-day report gap.
+                        Latest series report: {visiblePrediction.features.lastReportDate}.
+                        Training data through: {visiblePrediction.trainingDataThrough}.
                       </p>
                       {predictionIsStale && (
                         <p className="mt-3 rounded-xl bg-amber-900 px-4 py-3 text-xs leading-5 text-amber-100">
