@@ -6,6 +6,7 @@ import Merchant from '@/models/Merchant';
 import User from '@/models/User';
 import Listing from '@/models/Listing';
 import Review from '@/models/Review';
+import Order from '@/models/Order';
 import { toApiObject } from '@/lib/mongo-json';
 
 export async function GET(request) {
@@ -18,9 +19,10 @@ export async function GET(request) {
     const user = await User.findById(session.sub).select('name phone preferredLang').lean();
     if (!user) return NextResponse.json({ error: 'Merchant account not found.' }, { status: 404 });
     const merchantId = String(merchant._id);
-    const [listings, reviews] = await Promise.all([
+    const [listings, reviews, orders] = await Promise.all([
       Listing.find({ merchantId }).sort({ createdAt: -1 }).lean(),
       Review.find({ merchantId }).sort({ createdAt: -1 }).limit(10).lean(),
+      Order.find({ merchantId }).sort({ createdAt: -1 }).limit(50).lean(),
     ]);
     const { _id, userId, ...merchantFields } = merchant;
     return NextResponse.json({ data: {
@@ -32,7 +34,8 @@ export async function GET(request) {
       preferredLang: user.preferredLang,
       listings: listings.map(toApiObject),
       reviews: reviews.map(toApiObject),
-      ordersAvailable: false,
+      orders: orders.map(toApiObject),
+      ordersAvailable: true,
     } });
   } catch (error) {
     console.error('Merchant profile fetch failed:', error);

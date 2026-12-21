@@ -1,6 +1,7 @@
 'use client';
 
 import Image from 'next/image';
+import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { useEffect, useState } from 'react';
 
@@ -164,7 +165,7 @@ export default function MerchantPage() {
                   <p className="text-sm text-slate-600">{Number(listing.quantity).toLocaleString('en-IN')} {listing.unit} available</p>
                   <p className="text-lg font-bold text-emerald-800">₹{Number(listing.askingPricePerUnit).toLocaleString('en-IN')} <span className="text-xs font-medium text-slate-500">/ {listing.unit}</span></p>
                 </div>
-                <button type="button" className="mt-4 w-full rounded-lg border border-emerald-700 px-4 py-2.5 text-sm font-semibold text-emerald-800 transition hover:bg-emerald-50">Add</button>
+                {listing.status === 'ACTIVE' && Number(listing.quantity) > 0 && <Link href={`/checkout?listingId=${encodeURIComponent(listing.id)}`} className="mt-4 block w-full rounded-lg border border-emerald-700 px-4 py-2.5 text-center text-sm font-semibold text-emerald-800 transition hover:bg-emerald-50">Request to buy</Link>}
               </li>
             ))}
           </ul>

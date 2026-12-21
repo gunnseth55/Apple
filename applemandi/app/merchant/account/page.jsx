@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
@@ -10,7 +10,7 @@ const initialProfile = {
 
 export default function MerchantAccountPage() {
   const [profile, setProfile] = useState(initialProfile);
-  const [dashboard, setDashboard] = useState({ listings: [], reviews: [], ordersAvailable: false });
+  const [dashboard, setDashboard] = useState({ listings: [], reviews: [], orders: [], ordersAvailable: true });
   const [signedIn, setSignedIn] = useState(false);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
@@ -29,6 +29,7 @@ export default function MerchantAccountPage() {
       setDashboard({
         listings: result.data.listings ?? [],
         reviews: result.data.reviews ?? [],
+        orders: result.data.orders ?? [],
         ordersAvailable: Boolean(result.data.ordersAvailable),
       });
       setSignedIn(true);
@@ -91,9 +92,21 @@ export default function MerchantAccountPage() {
 
   const update = (event) => setProfile((current) => ({ ...current, [event.target.name]: event.target.value }));
 
+  const updateOrder = async (orderId, status) => {
+    setBusy(true); setError('');
+    try {
+      const response = await fetch('/api/merchant/orders', { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ orderId, status }) });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || 'Could not update order.');
+      setDashboard((current) => ({ ...current, orders: current.orders.map((order) => order.id === orderId ? result.data : order) }));
+      if (status === 'REJECTED') await loadProfile();
+    } catch (reason) { setError(reason.message); }
+    finally { setBusy(false); }
+  };
+
   return (
     <main className="mx-auto w-full max-w-3xl px-5 py-10">
-      <Link href="/" className="text-sm text-emerald-700 hover:underline">← Home</Link>
+      <Link href="/" className="text-sm text-emerald-700 hover:underline">â† Home</Link>
       <div className="mt-5 rounded-3xl border border-emerald-100 bg-white p-6 shadow-xl sm:p-9">
         <p className="text-sm font-semibold uppercase tracking-widest text-emerald-700">Merchant portal</p>
         <h1 className="mt-2 text-3xl font-bold text-slate-900">{signedIn ? `Welcome, ${profile.name}` : 'Merchant sign in'}</h1>
@@ -103,7 +116,7 @@ export default function MerchantAccountPage() {
         {!signedIn && error.includes('Complete merchant setup') && <Link href="/onboarding" className="mt-3 inline-block text-sm font-semibold text-emerald-700 underline">Restore your shop profile</Link>}
         {message && <p role="status" className="mt-5 rounded-lg bg-emerald-50 p-3 text-sm text-emerald-800">{message}</p>}
 
-        {loading ? <p className="mt-7 text-slate-500">Loading your account…</p> : signedIn ? (
+        {loading ? <p className="mt-7 text-slate-500">Loading your accountâ€¦</p> : signedIn ? (
           <>
             <section className="mt-7" aria-label="Merchant dashboard">
               <div className="flex flex-wrap items-end justify-between gap-3 rounded-2xl bg-emerald-950 p-5 text-white sm:p-6">
@@ -122,7 +135,7 @@ export default function MerchantAccountPage() {
               <div className="mt-4 grid gap-3 sm:grid-cols-3">
                 <div className="rounded-xl border border-slate-200 p-4"><p className="text-sm text-slate-500">Your listings</p><p className="mt-1 text-2xl font-bold text-slate-900">{dashboard.listings.length}</p></div>
                 <div className="rounded-xl border border-slate-200 p-4"><p className="text-sm text-slate-500">Reviews</p><p className="mt-1 text-2xl font-bold text-slate-900">{dashboard.reviews.length}</p></div>
-                <div className="rounded-xl border border-slate-200 p-4"><p className="text-sm text-slate-500">Orders</p><p className="mt-1 text-sm font-semibold text-amber-800">Not available yet</p></div>
+                <div className="rounded-xl border border-slate-200 p-4"><p className="text-sm text-slate-500">Purchase requests</p><p className="mt-1 text-2xl font-bold text-slate-900">{dashboard.orders.length}</p></div>
               </div>
 
               <section id="my-listings" className="mt-6 scroll-mt-6">
@@ -137,15 +150,15 @@ export default function MerchantAccountPage() {
                         <div className="flex flex-wrap items-start justify-between gap-3">
                           <div>
                             <h3 className="font-semibold text-slate-900">{listing.variety}</h3>
-                            <p className="mt-1 text-sm text-slate-500">{listing.market || 'Market not specified'}{listing.grade ? ` · Grade ${listing.grade}` : ''}</p>
+                            <p className="mt-1 text-sm text-slate-500">{listing.market || 'Market not specified'}{listing.grade ? ` Â· Grade ${listing.grade}` : ''}</p>
                           </div>
                           <span className="rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-800">{listing.status}</span>
                         </div>
-                        <p className="mt-3 text-sm text-slate-700">{Number(listing.quantity).toLocaleString('en-IN')} {listing.unit} · ₹{Number(listing.askingPricePerUnit).toLocaleString('en-IN')} / {listing.unit}</p>
+                        <p className="mt-3 text-sm text-slate-700">{Number(listing.quantity).toLocaleString('en-IN')} {listing.unit} Â· â‚¹{Number(listing.askingPricePerUnit).toLocaleString('en-IN')} / {listing.unit}</p>
                       </article>
                     ))}
                   </div>
-                ) : <p className="mt-3 rounded-xl bg-slate-50 p-4 text-sm text-slate-500">You haven’t added any listings yet.</p>}
+                ) : <p className="mt-3 rounded-xl bg-slate-50 p-4 text-sm text-slate-500">You havenâ€™t added any listings yet.</p>}
               </section>
 
               <section className="mt-6">
@@ -162,9 +175,19 @@ export default function MerchantAccountPage() {
                 ) : <p className="mt-3 rounded-xl bg-slate-50 p-4 text-sm text-slate-500">No reviews have been posted for your shop yet.</p>}
               </section>
 
-              <section className="mt-6 rounded-xl border border-amber-200 bg-amber-50 p-4">
-                <h2 className="font-semibold text-amber-950">Orders</h2>
-                <p className="mt-1 text-sm text-amber-900">Order tracking isn’t available in AppleMandi yet. When orders are added, they’ll appear here.</p>
+              <section className="mt-6" id="orders">
+                <h2 className="text-lg font-semibold text-slate-900">Purchase requests</h2>
+                <p className="mt-1 text-sm text-slate-500">Contact buyers to confirm payment and delivery directly.</p>
+                {dashboard.orders.length ? <div className="mt-3 space-y-3">{dashboard.orders.map((order) => (
+                  <article key={order.id} className="rounded-xl border border-slate-200 p-4">
+                    <div className="flex flex-wrap items-start justify-between gap-3">
+                      <div><h3 className="font-semibold text-slate-900">{order.variety} &#183; {Number(order.quantity).toLocaleString('en-IN')} {order.unit}</h3><p className="mt-1 text-sm text-slate-600">Buyer: {order.buyerName} &#183; <a className="font-semibold text-emerald-700 underline" href={`tel:${order.buyerPhone}`}>{order.buyerPhone}</a></p><p className="mt-1 text-sm text-slate-500">&#8377;{Number(order.totalPrice).toLocaleString('en-IN')} &#183; {new Date(order.createdAt).toLocaleString('en-IN')} &#183; Ref {order.id}</p>{order.buyerNote && <p className="mt-2 text-sm text-slate-600">Note: {order.buyerNote}</p>}</div>
+                      <span className="rounded-full bg-amber-50 px-3 py-1 text-xs font-semibold text-amber-900">{order.status}</span>
+                    </div>
+                    {order.status === 'PENDING' && <div className="mt-3 flex gap-2"><button disabled={busy} onClick={() => updateOrder(order.id, 'ACCEPTED')} className="rounded-lg bg-emerald-700 px-3 py-2 text-sm font-semibold text-white disabled:opacity-60">Accept</button><button disabled={busy} onClick={() => updateOrder(order.id, 'REJECTED')} className="rounded-lg border border-red-300 px-3 py-2 text-sm font-semibold text-red-700 disabled:opacity-60">Reject</button></div>}
+                    {order.status === 'ACCEPTED' && <button disabled={busy} onClick={() => updateOrder(order.id, 'COMPLETED')} className="mt-3 rounded-lg bg-slate-800 px-3 py-2 text-sm font-semibold text-white disabled:opacity-60">Mark complete</button>}
+                  </article>
+                ))}</div> : <p className="mt-3 rounded-xl bg-slate-50 p-4 text-sm text-slate-500">No purchase requests yet.</p>}
               </section>
             </section>
 
@@ -211,7 +234,7 @@ export default function MerchantAccountPage() {
                 </div>
               </div>
               <div className="flex flex-wrap gap-3 sm:col-span-2">
-                <button disabled={busy} className="rounded-lg bg-emerald-700 px-5 py-3 font-semibold text-white hover:bg-emerald-800 disabled:opacity-60">{busy ? 'Saving…' : 'Save profile'}</button>
+                <button disabled={busy} className="rounded-lg bg-emerald-700 px-5 py-3 font-semibold text-white hover:bg-emerald-800 disabled:opacity-60">{busy ? 'Savingâ€¦' : 'Save profile'}</button>
                 <button type="button" onClick={handleLogout} className="rounded-lg border border-slate-300 px-5 py-3 font-semibold text-slate-700 hover:bg-slate-50">Sign out</button>
               </div>
             </form>
@@ -224,7 +247,7 @@ export default function MerchantAccountPage() {
             <label className="text-sm font-medium text-slate-700">Password
               <input className="mt-1 w-full rounded-lg border border-slate-300 p-3" type="password" autoComplete="current-password" required value={password} onChange={(event) => setPassword(event.target.value)} />
             </label>
-            <button disabled={busy} className="rounded-lg bg-emerald-700 px-5 py-3 font-semibold text-white hover:bg-emerald-800 disabled:opacity-60">{busy ? 'Signing in…' : 'Sign in'}</button>
+            <button disabled={busy} className="rounded-lg bg-emerald-700 px-5 py-3 font-semibold text-white hover:bg-emerald-800 disabled:opacity-60">{busy ? 'Signing inâ€¦' : 'Sign in'}</button>
             <p className="text-sm text-slate-500">New merchant? <Link className="font-semibold text-emerald-700 hover:underline" href="/onboarding">Create an account</Link></p>
           </form>
         )}
