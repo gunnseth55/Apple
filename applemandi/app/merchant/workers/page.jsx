@@ -1,10 +1,11 @@
 'use client';
 import Link from "next/link"
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 
 export default function WorkerManagementPage() {
-  const [merchants, setMerchants] = useState([]);
-  const [selectedMerchantId, setSelectedMerchantId] = useState('');
+  const [merchant, setMerchant] = useState(null);
+  const [merchantLoading, setMerchantLoading] = useState(true);
+  const [merchantError, setMerchantError] = useState('');
   const [workers, setWorkers] = useState([]);
   const [selectedDate, setSelectedDate] = useState(new Date().toISOString().split('T')[0]);
   const [attendanceMap, setAttendanceMap] = useState({});
@@ -16,23 +17,26 @@ export default function WorkerManagementPage() {
   const [newWageType, setNewWageType] = useState('DAILY');
   const [newRate, setNewRate] = useState('500');
 
-  // Load merchants
   useEffect(() => {
-    async function loadMerchants() {
-      const res = await fetch('/api/merchants');
-      const data = await res.json();
-      if (data?.data?.length > 0) {
-        setMerchants(data.data);
-        setSelectedMerchantId(data.data[0].id);
+    let active = true;
+    async function loadMerchantAccount() {
+      try {
+        const response = await fetch('/api/merchant/account', { cache: 'no-store' });
+        const result = await response.json();
+        if (!response.ok) throw new Error(result.error || 'Sign in to your merchant account to manage workers.');
+        if (active) setMerchant(result.data);
+      } catch (error) {
+        if (active) setMerchantError(error.message || 'Could not load your merchant account.');
+      } finally {
+        if (active) setMerchantLoading(false);
       }
     }
-    loadMerchants();
+    loadMerchantAccount();
+    return () => { active = false; };
   }, []);
 
-  // Fetch workers when selected merchant changes
-  const fetchWorkers = async (mId) => {
-    if (!mId) return;
-    const res = await fetch(`/api/workers?merchantId=${mId}`);
+  const fetchWorkers = useCallback(async () => {
+    const res = await fetch('/api/workers', { cache: 'no-store' });
     const data = await res.json();
     if (data?.data) {
       setWorkers(data.data);
@@ -43,17 +47,10 @@ export default function WorkerManagementPage() {
       });
       setAttendanceMap(initial);
     }
-  };
-
-  useEffect(() => {
-    if (selectedMerchantId) {
-      fetchWorkers(selectedMerchantId);
-      fetchPayroll(selectedMerchantId);
-    }
-  }, [selectedMerchantId]);
+  }, []);
 
   // Fetch 30-day payroll summary
-  const fetchPayroll = async (mId) => {
+  const fetchPayroll = useCallback(async () => {
     const today = new Date();
     const thirtyDaysAgo = new Date();
     thirtyDaysAgo.setDate(today.getDate() - 30);
@@ -61,21 +58,29 @@ export default function WorkerManagementPage() {
     const start = thirtyDaysAgo.toISOString().split('T')[0];
     const end = today.toISOString().split('T')[0];
 
-    const res = await fetch(`/api/workers/payout?merchantId=${mId}&startDate=${start}&endDate=${end}`);
+    const res = await fetch(`/api/workers/payout?startDate=${start}&endDate=${end}`, { cache: 'no-store' });
     const data = await res.json();
     if (data?.workers) setPayroll(data);
-  };
+  }, []);
+
+  useEffect(() => {
+    if (!merchant) return;
+    const timeout = window.setTimeout(() => {
+      fetchWorkers();
+      fetchPayroll();
+    }, 0);
+    return () => window.clearTimeout(timeout);
+  }, [merchant, fetchWorkers, fetchPayroll]);
 
   // Add Worker
   const handleAddWorker = async (e) => {
     e.preventDefault();
-    if (!selectedMerchantId) return;
+    if (!merchant) return;
 
     const res = await fetch('/api/workers', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        merchantId: selectedMerchantId,
         name: newName,
         phone: newPhone,
         wageType: newWageType,
@@ -86,8 +91,8 @@ export default function WorkerManagementPage() {
     if (res.ok) {
       setNewName('');
       setNewPhone('');
-      fetchWorkers(selectedMerchantId);
-      fetchPayroll(selectedMerchantId);
+      fetchWorkers();
+      fetchPayroll();
     }
   };
 
@@ -106,7 +111,7 @@ export default function WorkerManagementPage() {
 
     if (res.ok) {
       alert('Attendance saved successfully!');
-      fetchPayroll(selectedMerchantId);
+      fetchPayroll();
     }
   };
 
@@ -123,11 +128,28 @@ export default function WorkerManagementPage() {
     const encodedUri = encodeURI(csvContent);
     const link = document.createElement('a');
     link.setAttribute('href', encodedUri);
-    link.setAttribute('download', `payroll_${selectedMerchantId}_${selectedDate}.csv`);
+    link.setAttribute('download', `payroll_${merchant?.id ?? 'merchant'}_${selectedDate}.csv`);
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
   };
+
+  if (merchantLoading) {
+    return <main className="mx-auto max-w-4xl px-5 py-10 text-slate-500">Loading your merchant workspace…</main>;
+  }
+
+  if (!merchant) {
+    return (
+      <main className="mx-auto max-w-2xl px-5 py-10">
+        <Link href="/" className="text-sm text-emerald-700 hover:underline">← Home</Link>
+        <div className="mt-5 rounded-2xl border border-amber-200 bg-amber-50 p-6">
+          <h1 className="text-xl font-semibold text-slate-900">Merchant sign-in required</h1>
+          <p className="mt-2 text-sm text-slate-700">{merchantError || 'Sign in to manage your workers.'}</p>
+          <Link href="/merchant/account" className="mt-4 inline-block rounded-lg bg-emerald-700 px-4 py-2.5 text-sm font-semibold text-white hover:bg-emerald-800">Sign in</Link>
+        </div>
+      </main>
+    );
+  }
 
   return (
     <>
@@ -139,20 +161,8 @@ export default function WorkerManagementPage() {
       <h1 className="text-[26px] font-bold mb-1"> Worker Operations & Payroll</h1>
       <p className="text-neutral-500 mb-6">Log daily attendance, track wage accruals, and export payroll statements.</p>
 
-      {/* Merchant Selector */}
-      <div className="mb-6">
-        <label className="font-semibold block mb-1.5">Select Merchant Shop:</label>
-        <select
-          value={selectedMerchantId}
-          onChange={(e) => setSelectedMerchantId(e.target.value)}
-          className="w-full p-2.5 rounded-md border border-neutral-300"
-        >
-          {merchants.map((m) => (
-            <option key={m.id} value={m.id}>
-              {m.shopName} ({m.district})
-            </option>
-          ))}
-        </select>
+      <div className="mb-6 rounded-xl border border-emerald-100 bg-emerald-50 px-4 py-3 text-sm text-emerald-900">
+        Managing workers for <strong>{merchant.shopName}</strong> · {merchant.district}
       </div>
 
       {/* Grid: Register Worker & Attendance Logger */}

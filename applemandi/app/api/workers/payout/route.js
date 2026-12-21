@@ -2,16 +2,22 @@ import { NextResponse } from 'next/server';
 import { connectToDatabase } from '@/lib/mongodb';
 import Attendance from '@/models/Attendance';
 import Worker from '@/models/Worker';
+import Merchant from '@/models/Merchant';
+import { getMerchantSession } from '@/lib/merchant-auth';
 
 export async function GET(req) {
   try {
+    const session = getMerchantSession(req);
+    if (!session) return NextResponse.json({ error: 'Sign in to your merchant account to view payroll.' }, { status: 401 });
     await connectToDatabase();
     const { searchParams } = new URL(req.url);
-    const merchantId = searchParams.get('merchantId');
+    const merchant = await Merchant.findOne({ userId: session.sub }).select('_id');
+    if (!merchant) return NextResponse.json({ error: 'No shop profile is linked to this login.' }, { status: 404 });
+    const merchantId = String(merchant._id);
     const startDate = searchParams.get('startDate');
     const endDate = searchParams.get('endDate');
-    if (!merchantId || !startDate || !endDate) {
-      return NextResponse.json({ error: 'merchantId, startDate, and endDate query parameters are required.' }, { status: 400 });
+    if (!startDate || !endDate) {
+      return NextResponse.json({ error: 'startDate and endDate query parameters are required.' }, { status: 400 });
     }
     const start = new Date(`${startDate}T00:00:00.000Z`);
     const end = new Date(`${endDate}T23:59:59.999Z`);
