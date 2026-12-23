@@ -1,59 +1,138 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+﻿# AppleMandi
 
-## Getting Started
+AppleMandi is a marketplace for apple growers, mandi merchants, and buyers in Himachal Pradesh. It combines merchant listings and purchase requests with historical price guidance, shop reviews, and merchant worker tools.
 
-First, run the development server:
+## What the project provides
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+- **Marketplace:** browse merchant shops, locations, ratings, and active apple listings.
+- **Merchant accounts:** register, sign in, edit profile and shop details, and upload an optional shop photo.
+- **Listing management:** publish apple varieties with mandi, grade, quantity, unit, and asking price. Merchants can use suggested mandi and grade options, enter their own values, or publish without price guidance.
+- **Price guidance:** a separate CatBoost service returns predicted low, median, and high prices from historical market reports. The app displays predictions by variety and market series.
+- **Reviews:** visitors can leave a rating from 1 to 5 and a comment; merchant pages show the current review average and feedback.
+- **Purchase requests:** buyers submit their contact details and requested quantity. Available stock is reserved and the merchant can accept, reject, or complete the request in the dashboard. Buyers and merchants arrange final quantity, price, payment, and delivery by phone. There is no online payment processing or buyer order history.
+- **Worker operations:** merchants can register workers, record daily attendance, review the last 30 days of accrued payroll, and export a CSV.
+- **Merchant access control:** listing, worker, attendance, payroll, and merchant order management are scoped to the signed-in merchant.
+
+## Requirements
+
+- Node.js 20.9 or newer and npm.
+- MongoDB, running locally or available through a MongoDB connection URI.
+- Python 3.11 recommended for the pricing service.
+- Local historical price data for the pricing service. Price data files under `pricing-engine/data/` are excluded from Git; obtain and place the supported files there before starting the pricing service. The loader supports `mandi_daily_*.parquet` files and `himachal_model_schema_prices_2022_2025.csv`.
+- Cloudinary credentials only if merchant photo uploads are needed.
+
+## Configure the app
+
+From the repository root, copy the example environment file and edit `applemandi/.env.local`:
+
+```powershell
+Copy-Item applemandi/.env.example applemandi/.env.local
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Set these values in `applemandi/.env.local`:
 
-## Merchant profile photo storage
+| Variable | Required | Description |
+| --- | --- | --- |
+| `MONGODB_URI` | Yes | MongoDB connection URI. The example uses local MongoDB at `mongodb://127.0.0.1:27017/applemandi`. |
+| `MERCHANT_SESSION_SECRET` | Yes | Random secret with at least 32 characters. Generate one with the command below. |
+| `CLOUDINARY_CLOUD_NAME` | For photo uploads | Cloudinary cloud name. |
+| `CLOUDINARY_API_KEY` | For photo uploads | Cloudinary API key. |
+| `CLOUDINARY_API_SECRET` | For photo uploads | Cloudinary API secret. Keep it server-side. |
+| `PRICING_ENGINE_URL` | Optional | Pricing service base URL. Defaults to `http://127.0.0.1:8001`. |
 
-Merchant profile photos are uploaded to Cloudinary. Copy the Cloudinary cloud name, API key, and API secret from your Cloudinary Console into `.env.local` using the variable names in `.env.example`. Add the same variables to your deployment environment. The API secret must remain server-side and must never be prefixed with `NEXT_PUBLIC_`.
+Generate a session secret and paste its output into `.env.local`:
 
-MongoDB stores the Cloudinary image URL and asset ID; image bytes stay in Cloudinary. The app requests a 512-pixel delivery image with automatic format and quality optimization.
+```powershell
+node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"
+```
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+Do not commit `.env.local` or put secrets in variables prefixed with `NEXT_PUBLIC_`.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Start the services locally
 
-## Learn More
+The web app and pricing service run separately. Start MongoDB before using the app.
 
-To learn more about Next.js, take a look at the following resources:
+### 1. Start the pricing service
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+From the repository root, create and activate a Python environment. In PowerShell:
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+```powershell
+py -3.11 -m venv pricing-engine/venv
+.\pricing-engine\venv\Scripts\python.exe -m pip install --upgrade pip
+.\pricing-engine\venv\Scripts\python.exe -m pip install fastapi "uvicorn[standard]" pandas pyarrow catboost
+.\pricing-engine\venv\Scripts\python.exe -m uvicorn main:app --reload --app-dir pricing-engine --port 8001
+```
 
-## Deploy on Vercel
+Keep this terminal open. The pricing service needs the historical data files described above. Its CatBoost model artifacts are stored in `pricing-engine/catboost_models/`.
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+### 2. Start the web app
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+In a second terminal, from the repository root:
 
+```powershell
+Set-Location applemandi
+npm install
 
-
-
-CatBoost beat the baseline by ₹0.35/kg (about 2%) on 34 Shimla reports in 2025, but the baseline beat CatBoost on the 2024 validation set.
-
-To start the services in PowerShell:
-
-cd C:\Users\gunn\Desktop\work\AppleMandi
-.\pricing-engine\venv\Scripts\python.exe -m uvicorn main:app --reload --app-dir pricing-engine
-
-In a second terminal:
-
-cd C:\Users\gunn\Desktop\work\AppleMandi\applemandi
 npm run dev
+```
 
+Create and configure `.env.local` before this step as described above. Open [http://localhost:3000](http://localhost:3000).
 
+## Useful commands
+
+Run these from the `applemandi/` directory:
+
+```powershell
+npm run dev      # Start the Next.js development server
+npm run lint     # Run ESLint
+npm test         # Run the automated unit tests
+npm run build    # Build the production app
+npm run start    # Serve the production build (run build first)
+```
+
+The test suite uses Node's built-in test runner and does not need MongoDB or the pricing service. See [TESTING.md](./TESTING.md) for coverage and current test limitations.
+
+## Refreshing price models
+
+The live pricing API reads the historical files in `pricing-engine/data/` when it starts. After updating that data, run the trainer from the pricing service directory, then restart the service:
+
+```powershell
+.\pricing-engine\venv\Scripts\python.exe .\pricing-engine\train_catboost_model.py
+.\pricing-engine\venv\Scripts\python.exe -m uvicorn main:app --reload --app-dir pricing-engine --port 8001
+```
+
+The currently recorded training metadata ends at **2025-12-31**. Refresh the underlying reports and retrain before treating predictions as current market advice. Check the last report date shown with each prediction; older observations may make guidance stale.
+
+## Main pages
+
+| Route | Purpose |
+| --- | --- |
+| `/` | Landing page and entry points for buyers and merchants. |
+| `/marketplace` | Browse merchant shops. |
+| `/merchant/[id]` | View a merchant, listings, contact details, and reviews. |
+| `/checkout?listingId=...` | Send a purchase request for an active listing. Final arrangements happen by phone. |
+| `/onboarding` | Register a merchant account. |
+| `/merchant/account` | Merchant sign-in, profile, listings, purchase requests, and reviews. |
+| `/merchant/listings/new` | Create a listing under the signed-in merchant. |
+| `/merchant/workers` | Manage workers, attendance, and payroll. |
+| `/predictions` | Browse price predictions and compare varieties. |
+
+## Main API areas
+
+- `/api/merchants` and `/api/merchants/[id]`: merchant registration and public shop data.
+- `/api/merchant/account` and `/api/merchant/login`: authenticated merchant profile and session management.
+- `/api/listings` and `/api/listings/[id]`: listing creation and public listing details.
+- `/api/orders` and `/api/merchant/orders`: guest purchase requests and merchant order actions.
+- `/api/review`: merchant ratings and comments.
+- `/api/workers`, `/api/workers/attendance`, and `/api/workers/payout`: merchant worker and payroll tools.
+- `/api/pricing/options`, `/api/pricing/predict`, and `/api/pricing/predictions`: web app proxy routes for the pricing service.
+
+## Project structure
+
+```text
+AppleMandi/
+|-- applemandi/       # Next.js web app, API routes, models, and tests
+`-- pricing-engine/   # FastAPI service, CatBoost artifacts, and local price data
+```
+
+The project currently has unit coverage for order rules and merchant authentication. Database-backed API integration tests and browser end-to-end tests have not been added yet.
