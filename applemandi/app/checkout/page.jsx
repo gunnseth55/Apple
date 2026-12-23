@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
@@ -42,7 +42,7 @@ function CheckoutForm() {
   const total = listing ? Number(form.quantity || 0) * Number(listing.askingPricePerUnit) : 0;
   return (
     <main className="mx-auto max-w-2xl px-5 py-10">
-      <Link href="/marketplace" className="text-sm font-semibold text-emerald-700 hover:underline">← Back to marketplace</Link>
+      <Link href="/" className="text-sm font-semibold text-emerald-700 hover:underline">HOME</Link>
       <section className="mt-5 rounded-3xl border border-emerald-100 bg-white p-6 shadow-xl sm:p-9">
         <p className="text-sm font-semibold uppercase tracking-widest text-emerald-700">Purchase request</p>
         <h1 className="mt-2 text-3xl font-bold text-slate-900">Request this produce</h1>

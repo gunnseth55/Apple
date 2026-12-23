@@ -102,13 +102,16 @@ export default function MerchantPage() {
     }
   };
 
-  if (loading) return <main className="mx-auto max-w-6xl px-4 py-10 text-slate-500">Loading merchant…</main>;
-  if (error) return <main className="mx-auto max-w-6xl px-4 py-10 text-red-700">{error}</main>;
-  if (!merchant) return <main className="mx-auto max-w-6xl px-4 py-10 text-slate-600">Merchant not found.</main>;
+  if (loading) return <main className="min-h-screen bg-[#f3f7f0] px-5 py-8"><div className="mx-auto max-w-6xl"><Link href="/" className="text-xs font-bold tracking-[0.16em] text-emerald-900">HOME</Link><div className="mt-6 h-48 animate-pulse rounded-3xl bg-gradient-to-br from-emerald-100 to-lime-50" /><p className="mt-5 text-slate-500">Loading merchant...</p></div></main>;
+  if (error) return <main className="min-h-screen bg-[#f3f7f0] px-5 py-8"><div className="mx-auto max-w-6xl"><Link href="/" className="text-xs font-bold tracking-[0.16em] text-emerald-900">HOME</Link><p role="alert" className="mt-6 rounded-2xl border border-red-200 bg-white p-5 text-red-700">{error}</p></div></main>;
+  if (!merchant) return <main className="min-h-screen bg-[#f3f7f0] px-5 py-8"><div className="mx-auto max-w-6xl"><Link href="/" className="text-xs font-bold tracking-[0.16em] text-emerald-900">HOME</Link><p className="mt-6 rounded-2xl border border-emerald-900/10 bg-white p-5 text-slate-600">Merchant not found.</p></div></main>;
 
   return (
-    <main className="mx-auto w-full max-w-6xl space-y-8 px-4 py-8 sm:px-6 sm:py-10">
-      <header className="flex flex-col items-center gap-6 rounded-3xl bg-emerald-950 p-6 text-center text-white shadow-sm sm:flex-row sm:text-left sm:p-8">
+    <main className="min-h-screen bg-[#f3f7f0] px-4 py-5 sm:px-6 sm:py-8">
+     <div className="mx-auto max-w-6xl">
+      <Link href="/" className="inline-flex rounded-full border border-emerald-200 bg-white px-4 py-2 text-xs font-bold tracking-[0.16em] text-emerald-900 transition hover:border-emerald-400 hover:bg-emerald-50">HOME</Link>
+      <header className="relative isolate mt-6 flex flex-col items-center gap-6 overflow-hidden rounded-3xl border border-emerald-900/10 bg-gradient-to-br from-emerald-100 via-lime-50 to-white p-6 text-center shadow-sm sm:flex-row sm:text-left sm:p-8">
+        <div className="pointer-events-none absolute -right-10 -top-20 z-0 h-64 w-64 rounded-full bg-lime-200/40 blur-3xl" />
         {merchant.profileImageUrl ? (
           <Image
             src={merchant.profileImageUrl}
@@ -116,40 +119,41 @@ export default function MerchantPage() {
             width={160}
             height={160}
             unoptimized
-            className="h-32 w-32 shrink-0 rounded-2xl border border-white/20 object-cover sm:h-40 sm:w-40"
+            className="relative z-10 h-32 w-32 shrink-0 rounded-2xl border border-white/80 object-cover shadow-md sm:h-40 sm:w-40"
           />
         ) : (
-          <div className="flex h-32 w-32 shrink-0 items-center justify-center rounded-2xl border border-white/20 bg-emerald-800 text-5xl font-bold text-emerald-100 sm:h-40 sm:w-40" aria-hidden="true">
+          <div className="relative z-10 flex h-32 w-32 shrink-0 items-center justify-center rounded-2xl border border-emerald-900/10 bg-gradient-to-br from-emerald-700 to-emerald-900 text-5xl font-bold text-lime-100 shadow-md sm:h-40 sm:w-40" aria-hidden="true">
             {merchant.shopName?.[0]?.toUpperCase() ?? 'M'}
           </div>
         )}
-        <div className="min-w-0">
-          <p className="text-xs font-semibold uppercase tracking-widest text-emerald-300">AppleMandi merchant</p>
-          <h1 className="mt-2 break-words text-3xl font-bold sm:text-4xl">{merchant.shopName}</h1>
-          <p className="mt-2 text-sm text-emerald-100">{merchant.district}, {merchant.state}</p>
+        <div className="relative z-10 min-w-0 text-emerald-950">
+          <p className="text-xs font-bold uppercase tracking-[0.18em] text-emerald-800">AppleMandi merchant</p>
+          <h1 className="mt-2 break-words text-3xl font-bold tracking-tight sm:text-4xl">{merchant.shopName}</h1>
+          <p className="mt-2 text-sm text-emerald-950/70">{merchant.district}, {merchant.state}</p>
           <div className="flex justify-center sm:justify-start">
             <RatingStars rating={merchant.rating} totalReviews={merchant.totalReviews} />
           </div>
-          <button type="button" className="mt-5 rounded-lg border border-white/40 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-white/10">
+          <button type="button" className="mt-5 rounded-xl border border-emerald-800/20 bg-white/70 px-4 py-2.5 text-sm font-semibold text-emerald-900 transition hover:bg-white">
             Contact Now
           </button>
         </div>
       </header>
 
-      <section aria-labelledby="listings-heading">
+      <section aria-labelledby="listings-heading" className="mt-8">
         <div className="mb-4 flex flex-wrap items-end justify-between gap-2">
           <div>
             {/* <p className="text-xs font-semibold uppercase tracking-widest text-emerald-700">Available produce</p> */}
-            <h2 id="listings-heading" className="mt-1 text-2xl font-bold text-slate-900">Listings</h2>
+            <p className="text-xs font-bold uppercase tracking-[0.16em] text-emerald-700">Available produce</p>
+            <h2 id="listings-heading" className="mt-1 text-2xl font-bold text-slate-900">Fresh from this shop</h2>
           </div>
           <span className="text-sm text-slate-500">{listings.length} {listings.length === 1 ? 'listing' : 'listings'}</span>
         </div>
         {listings.length === 0 ? (
-          <div className="rounded-2xl border border-slate-200 bg-white p-6 text-sm text-slate-500">This merchant has no active listings yet.</div>
+          <div className="rounded-2xl border border-emerald-900/10 bg-white p-6 text-sm text-slate-600">This merchant has no active listings yet.</div>
         ) : (
           <ul className="grid gap-4 sm:grid-cols-2">
             {listings.map((listing) => (
-              <li key={listing.id} className="flex h-full flex-col rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+              <li key={listing.id} className="flex h-full flex-col rounded-2xl border border-emerald-900/10 bg-gradient-to-b from-white to-emerald-50/70 p-5 shadow-sm transition hover:-translate-y-0.5 hover:border-emerald-700/25 hover:shadow-md">
                 <div className="flex items-start justify-between gap-3">
                   <h3 className="text-lg font-semibold text-slate-900">{listing.variety}</h3>
                   <span className="rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-800">{listing.status}</span>
@@ -161,19 +165,19 @@ export default function MerchantPage() {
                     {listing.grade ? 'Grade: ' + listing.grade : ''}
                   </p>
                 )}
-                <div className="mt-4 flex flex-wrap items-end justify-between gap-3 border-t border-slate-100 pt-4">
+                <div className="mt-4 flex flex-wrap items-end justify-between gap-3 border-t border-emerald-900/10 pt-4">
                   <p className="text-sm text-slate-600">{Number(listing.quantity).toLocaleString('en-IN')} {listing.unit} available</p>
                   <p className="text-lg font-bold text-emerald-800">₹{Number(listing.askingPricePerUnit).toLocaleString('en-IN')} <span className="text-xs font-medium text-slate-500">/ {listing.unit}</span></p>
                 </div>
-                {listing.status === 'ACTIVE' && Number(listing.quantity) > 0 && <Link href={`/checkout?listingId=${encodeURIComponent(listing.id)}`} className="mt-4 block w-full rounded-lg border border-emerald-700 px-4 py-2.5 text-center text-sm font-semibold text-emerald-800 transition hover:bg-emerald-50">Request to buy</Link>}
+                {listing.status === 'ACTIVE' && Number(listing.quantity) > 0 && <Link href={`/checkout?listingId=${encodeURIComponent(listing.id)}`} className="mt-4 block w-full rounded-xl bg-emerald-800 px-4 py-3 text-center text-sm font-bold text-white transition hover:bg-emerald-900 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-emerald-200">Request to buy</Link>}
               </li>
             ))}
           </ul>
         )}
       </section>
 
-      <section aria-label="Merchant reviews" className="grid items-start gap-6 lg:grid-cols-2">
-        <form onSubmit={handleReviewSubmit} className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
+      <section aria-label="Merchant reviews" className="mt-8 grid items-start gap-5 lg:grid-cols-2">
+        <form onSubmit={handleReviewSubmit} className="rounded-2xl border border-emerald-900/10 bg-white p-5 shadow-sm sm:p-6">
           <p className="text-xs font-semibold uppercase tracking-widest text-emerald-700">Share feedback</p>
           <h2 className="mt-1 text-xl font-bold text-slate-900">Leave a review</h2>
           <p className="mt-1 text-sm text-slate-600">Rate your experience from 1 to 5 and leave a comment.</p>
@@ -207,7 +211,7 @@ export default function MerchantPage() {
           </button>
         </form>
 
-        <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
+        <div className="rounded-2xl border border-emerald-900/10 bg-gradient-to-b from-white to-emerald-50/60 p-5 shadow-sm sm:p-6">
           {/* <p className="text-xs font-semibold uppercase tracking-widest text-emerald-700">Community feedback</p> */}
           <h2 className="mt-1 text-xl font-bold text-slate-900">Customer reviews</h2>
           <p className="mt-1 text-sm text-slate-600">
@@ -230,6 +234,7 @@ export default function MerchantPage() {
           )}
         </div>
       </section>
+     </div>
     </main>
   );
 }

@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
@@ -93,7 +93,7 @@ export default function PredictionsPage() {
       
     <main className="mx-auto w-full max-w-6xl px-5 py-10 ">
       <div className="sticky top-0 z-20 -mx-5 px-5 bg-fixed bg-gradient-to-br from-emerald-950 via-teal-800 to-lime-200">
-      <Link href="/" className="text-sm text-gray-300 hover:underline">← Home</Link>
+      <Link href="/" className="text-sm text-gray-300 hover:underline">HOME</Link>
       <h1 className="mt-4 text-3xl font-semibold text-white">Apple price predictions</h1>
       <p className="mt-2 text-sm text-gray-300">
         {data ? `Predictions for ${data.count} supported market series · ${data.targetDate} · ₹ per kg. Source reports run through 2025-12-31; last report dates are shown below.` : 'Current model predictions by district and variety.'}

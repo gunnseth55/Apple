@@ -205,28 +205,25 @@ export default function NewListingPage() {
   };
 
   return (
-    <>
-     <div className="absilute left-0 px-10 py-4">
-      <Link href="/">
-      <button className="text-emerald-600">Back</button></Link>
-    </div>
-    <main className="min-h-screen bg-stone-50 px-4 py-8 text-stone-900 sm:px-6 sm:py-12">
+    <main className="min-h-screen bg-[#f3f7f0] px-4 py-5 text-stone-900 sm:px-6 sm:py-8">
       <div className="mx-auto max-w-6xl">
-        <header className="mb-8 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-          <div>
-            <Link href="/merchant/workers"><p className="mb-3 text-xs font-bold uppercase tracking-widest text-emerald-700">
-             Want to manage your workers?
+        <Link href="/" className="inline-flex rounded-full border border-emerald-200 bg-white px-4 py-2 text-xs font-bold tracking-[0.16em] text-emerald-900 transition hover:border-emerald-400 hover:bg-emerald-50">HOME</Link>
+        <header className="relative isolate mb-6 mt-6 flex flex-col gap-4 overflow-hidden rounded-3xl border border-emerald-900/10 bg-gradient-to-br from-emerald-100 via-lime-50 to-white px-6 py-8 shadow-sm sm:flex-row sm:items-end sm:justify-between sm:px-10 sm:py-10">
+          <div className="pointer-events-none absolute -right-10 -top-20 z-0 h-64 w-64 rounded-full bg-lime-200/40 blur-3xl" />
+          <div className="relative z-10">
+            <Link href="/merchant/workers"><p className="mb-3 inline-flex rounded-full border border-emerald-800/10 bg-white/70 px-3 py-1 text-xs font-bold uppercase tracking-widest text-emerald-800 transition hover:bg-white">
+             Worker management
             </p></Link>
-            <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">
+            <h1 className="text-3xl font-bold tracking-tight text-emerald-950 sm:text-4xl">
               New apple listing
             </h1>
-            <p className="mt-3 max-w-xl text-sm leading-6 text-stone-500">
+            <p className="mt-3 max-w-xl text-sm leading-6 text-emerald-950/70">
               Bring your harvest to market. Add your stock, choose a variety,
               and set your asking price.
             </p>
           </div>
 
-          <span className="self-start rounded-full border border-emerald-200 bg-emerald-50 px-4 py-2 text-xs font-semibold text-emerald-800 sm:self-auto">
+          <span className="relative z-10 self-start rounded-full border border-emerald-900/10 bg-white/75 px-4 py-2 text-xs font-semibold text-emerald-900 shadow-sm sm:self-auto">
             Merchant workspace
           </span>
         </header>
@@ -251,7 +248,7 @@ export default function NewListingPage() {
           <div className="space-y-6 lg:col-span-2">
             <section
               aria-labelledby="stock-heading"
-              className="rounded-3xl border border-stone-200 bg-white p-5 shadow-sm sm:p-8"
+              className="rounded-3xl border border-emerald-900/10 bg-gradient-to-b from-white to-emerald-50/40 p-5 shadow-sm sm:p-8"
             >
               <div className="mb-7 flex items-center gap-3">
                 <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-sm font-bold text-emerald-700">
@@ -419,7 +416,7 @@ export default function NewListingPage() {
 
             <section
               aria-labelledby="price-heading"
-              className="rounded-3xl border border-stone-200 bg-white p-5 shadow-sm sm:p-8"
+              className="rounded-3xl border border-emerald-900/10 bg-gradient-to-b from-white to-lime-50/40 p-5 shadow-sm sm:p-8"
             >
               <div className="mb-7 flex items-center gap-3">
                 <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-sm font-bold text-emerald-700">
@@ -638,7 +635,7 @@ export default function NewListingPage() {
 
             <section
               aria-labelledby="summary-heading"
-              className="rounded-3xl border border-stone-200 bg-white p-6 shadow-sm"
+              className="rounded-3xl border border-emerald-900/10 bg-gradient-to-b from-white to-emerald-50/70 p-6 shadow-sm"
             >
               <h2 id="summary-heading" className="text-base font-semibold">
                 Your listing at a glance
@@ -686,6 +683,5 @@ export default function NewListingPage() {
         </form>
       </div>
     </main>
-    </>
   );
 }
