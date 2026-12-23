@@ -34,15 +34,15 @@ function VarietyPriceChart({ predictions }) {
   const x = (price) => labelWidth + (price / maxPrice) * plotWidth;
 
   return (
-    <section className="mt-7 rounded-2xl border border-white/15 bg-white/10 p-5 text-white shadow-lg backdrop-blur-md sm:p-7" aria-labelledby="variety-chart-title">
+    <section className="mt-7 rounded-3xl border border-emerald-900/10 bg-gradient-to-br from-white via-white to-emerald-50 p-5 text-emerald-950 shadow-sm sm:p-7" aria-labelledby="variety-chart-title">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h2 id="variety-chart-title" className="text-xl font-semibold">Price comparison by variety</h2>
-          <p className="mt-1 text-sm text-gray-300">Average predicted price range across the listed markets, in ₹/kg.</p>
+          <p className="mt-1 text-sm text-emerald-950/65">Average predicted price range across the listed markets, in ₹/kg.</p>
         </div>
-        <div className="flex gap-4 text-xs text-gray-200" aria-label="Chart legend">
-          <span className="flex items-center gap-2"><i className="h-2 w-4 rounded bg-lime-300" />Predicted range</span>
-          <span className="flex items-center gap-2"><i className="h-3 w-3 rounded-full bg-white ring-2 ring-emerald-800" />Expected</span>
+        <div className="flex gap-4 text-xs text-emerald-950/70" aria-label="Chart legend">
+          <span className="flex items-center gap-2"><i className="h-2 w-4 rounded bg-lime-400" />Predicted range</span>
+          <span className="flex items-center gap-2"><i className="h-3 w-3 rounded-full bg-emerald-800 ring-2 ring-emerald-100" />Expected</span>
         </div>
       </div>
       <div className="mt-5 overflow-x-auto">
@@ -52,8 +52,8 @@ function VarietyPriceChart({ predictions }) {
             const px = x(price);
             return (
               <g key={index}>
-                <line x1={px} y1="16" x2={px} y2={chartHeight - 24} stroke="white" strokeOpacity="0.15" />
-                <text x={px} y={chartHeight - 5} textAnchor="middle" fill="#d1d5db" fontSize="11">₹{Math.round(price)}</text>
+                <line x1={px} y1="16" x2={px} y2={chartHeight - 24} stroke="#065f46" strokeOpacity="0.12" />
+                <text x={px} y={chartHeight - 5} textAnchor="middle" fill="#64748b" fontSize="11">₹{Math.round(price)}</text>
               </g>
             );
           })}
@@ -61,10 +61,10 @@ function VarietyPriceChart({ predictions }) {
             const cy = 28 + index * rowHeight;
             return (
               <g key={item.name}>
-                <text x="0" y={cy + 4} fill="white" fontSize="13" fontWeight="600">{item.name.length > 17 ? `${item.name.slice(0, 16)}…` : item.name}</text>
-                <line x1={x(item.min)} y1={cy} x2={x(item.max)} y2={cy} stroke="#bef264" strokeWidth="10" strokeLinecap="round" />
-                <circle cx={x(item.median)} cy={cy} r="7" fill="white" stroke="#065f46" strokeWidth="3" />
-                <text x={Math.min(x(item.max) + 10, chartWidth - 6)} y={cy + 4} fill="#ecfccb" fontSize="11">₹{Math.round(item.median)}</text>
+                <text x="0" y={cy + 4} fill="#123b2d" fontSize="13" fontWeight="600">{item.name.length > 17 ? `${item.name.slice(0, 16)}…` : item.name}</text>
+                <line x1={x(item.min)} y1={cy} x2={x(item.max)} y2={cy} stroke="#a3c986" strokeWidth="10" strokeLinecap="round" />
+                <circle cx={x(item.median)} cy={cy} r="7" fill="#047857" stroke="white" strokeWidth="3" />
+                <text x={Math.min(x(item.max) + 10, chartWidth - 6)} y={cy + 4} fill="#166534" fontSize="11">₹{Math.round(item.median)}</text>
               </g>
             );
           })}
@@ -89,30 +89,34 @@ export default function PredictionsPage() {
   }, []);
 
   return (
-    <div className='bg-fixed bg-gradient-to-br from-emerald-950 via-teal-800 to-lime-200'>
+    <div className="min-h-screen bg-[#f3f7f0]">
       
-    <main className="mx-auto w-full max-w-6xl px-5 py-10 ">
-      <div className="sticky top-0 z-20 -mx-5 px-5 bg-fixed bg-gradient-to-br from-emerald-950 via-teal-800 to-lime-200">
-      <Link href="/" className="text-sm text-gray-300 hover:underline">HOME</Link>
-      <h1 className="mt-4 text-3xl font-semibold text-white">Apple price predictions</h1>
-      <p className="mt-2 text-sm text-gray-300">
+    <main className="mx-auto w-full max-w-6xl px-5 py-6 sm:py-8">
+      <Link href="/" className="inline-flex rounded-full border border-emerald-200 bg-white px-4 py-2 text-xs font-bold tracking-[0.16em] text-emerald-900 transition hover:border-emerald-400 hover:bg-emerald-50">HOME</Link>
+      <header className="relative isolate mt-6 overflow-hidden rounded-3xl border border-emerald-900/10 bg-gradient-to-br from-emerald-100 via-lime-50 to-white px-6 py-8 shadow-sm sm:px-10 sm:py-10">
+      <div className="pointer-events-none absolute -right-10 -top-20 z-0 h-64 w-64 rounded-full bg-lime-200/40 blur-3xl" />
+      <div className="relative z-10">
+      <p className="text-xs font-bold uppercase tracking-[0.18em] text-emerald-800">Market insights</p>
+      <h1 className="mt-3 text-3xl font-bold tracking-tight text-emerald-950 sm:text-4xl">Apple price predictions</h1>
+      <p className="mt-2 text-sm text-emerald-950/70">
         {data ? `Predictions for ${data.count} supported market series · ${data.targetDate} · ₹ per kg. Source reports run through 2025-12-31; last report dates are shown below.` : 'Current model predictions by district and variety.'}
       </p>
 
       </div>
+      </header>
 
       {error ? (
         <p className="mt-6 rounded-lg bg-red-50 p-4 text-red-800">{error}</p>
       ) : !data ? (
-        <p className="mt-6 text-white">Loading predictions…</p>
+        <p className="mt-6 rounded-2xl border border-emerald-900/10 bg-white p-5 text-emerald-900/70">Loading predictions…</p>
       ) : data.predictions.length === 0 ? (
-        <p className="mt-6 text-white">No market series have enough recent history for a prediction.</p>
+        <p className="mt-6 rounded-2xl border border-emerald-900/10 bg-white p-5 text-emerald-900/70">No market series have enough recent history for a prediction.</p>
       ) : (
         <>
         <VarietyPriceChart predictions={data.predictions} />
-        <div className="mt-6 overflow-x-auto rounded-lg border border-gray-200">
-          <table className="w-full bg-gray-900/40 backdrop-blur-md border border-white/20 text-white text-left text-sm">
-            <thead className=" text-gray-300">
+        <div className="mt-6 overflow-x-auto rounded-2xl border border-emerald-900/10 bg-white shadow-sm">
+          <table className="w-full text-left text-sm text-slate-700">
+            <thead className="bg-emerald-50 text-emerald-950">
               <tr>
                 <th className="px-4 py-3 font-medium">District</th>
                 <th className="px-4 py-3 font-medium">Variety</th>
@@ -125,13 +129,13 @@ export default function PredictionsPage() {
             </thead>
             <tbody>
               {data.predictions.map((row) => (
-                <tr key={`${row.district}-${row.market}-${row.variety}-${row.grade}`} className="border-t border-gray-200">
+                <tr key={`${row.district}-${row.market}-${row.variety}-${row.grade}`} className="border-t border-emerald-900/10 transition hover:bg-emerald-50/50">
                   <td className="px-4 py-3">{row.district}</td>
                   <td className="px-4 py-3">{row.variety}</td>
                   <td className="px-4 py-3">{row.market}</td>
                   <td className="px-4 py-3">{row.grade}</td>
                   <td className="px-4 py-3">₹{row.prediction.suggestedMinPrice}–₹{row.prediction.suggestedMaxPrice}/kg</td>
-                  <td className="px-4 py-3 font-medium">₹{row.prediction.expectedMedianPrice}/kg</td>
+                  <td className="px-4 py-3 font-semibold text-emerald-800">₹{row.prediction.expectedMedianPrice}/kg</td>
                   <td className="px-4 py-3">{row.lastReportDate}</td>
                 </tr>
               ))}

@@ -11,7 +11,7 @@ export async function GET(_request, {params}){
         await connectToDatabase();
         const {id} =await params;
         const merchant= await Merchant.findById(id)
-            .populate({ path: 'userId', select: 'name', model: User })
+            .populate({ path: 'userId', select: 'name phone', model: User })
             .lean();
         if (!merchant){
             return NextResponse.json({error:'Merchant not found'}, {status: 404});

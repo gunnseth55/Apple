@@ -50,7 +50,8 @@ function CheckoutForm() {
         {order ? (
           <div role="status" className="mt-6 rounded-2xl bg-emerald-50 p-5 text-emerald-950">
             <h2 className="text-xl font-bold">Request sent to {listing?.merchant?.shopName}</h2>
-            <p className="mt-2 text-sm">Reference: {order.id}. The merchant will contact you to confirm the request and arrange payment and delivery directly.</p>
+            <p className="mt-2 text-sm">Reference: {order.id}. Call the merchant to confirm availability, final quantity and price, payment, and delivery.</p>
+            {listing?.merchant?.userId?.phone && <a href={`tel:${listing.merchant.userId.phone}`} className="mt-4 inline-flex rounded-xl bg-emerald-800 px-4 py-3 text-sm font-bold text-white hover:bg-emerald-900">Call {listing.merchant.shopName} · {listing.merchant.userId.phone}</a>}
             <Link href="/marketplace" className="mt-4 inline-block font-semibold text-emerald-800 underline">Return to marketplace</Link>
           </div>
         ) : listing ? (
@@ -65,7 +66,7 @@ function CheckoutForm() {
               <label className="text-sm font-medium text-slate-700">Phone number<input required type="tel" className="mt-1 w-full rounded-lg border border-slate-300 p-3" value={form.buyerPhone} onChange={(e) => setForm({ ...form, buyerPhone: e.target.value })} /></label>
               <label className="text-sm font-medium text-slate-700">Quantity ({listing.unit})<input required type="number" min="0.01" step="any" max={listing.quantity} className="mt-1 w-full rounded-lg border border-slate-300 p-3" value={form.quantity} onChange={(e) => setForm({ ...form, quantity: e.target.value })} /></label>
               <label className="text-sm font-medium text-slate-700">Note to merchant (optional)<textarea maxLength={1000} rows={3} className="mt-1 w-full rounded-lg border border-slate-300 p-3" value={form.buyerNote} onChange={(e) => setForm({ ...form, buyerNote: e.target.value })} /></label>
-              <p className="rounded-lg bg-emerald-50 p-3 text-sm text-emerald-950">Request total: <strong>₹{total.toLocaleString('en-IN')}</strong>. This is a purchase request; payment and delivery are arranged directly with the merchant. No online payment is processed.</p>
+              <p className="rounded-lg bg-emerald-50 p-3 text-sm text-emerald-950">Estimated request total: <strong>₹{total.toLocaleString('en-IN')}</strong>. Call the merchant to confirm the final price, quantity, payment, and delivery. No online payment is processed.</p>
               <button disabled={busy} className="rounded-lg bg-emerald-700 px-5 py-3 font-semibold text-white hover:bg-emerald-800 disabled:opacity-60">{busy ? 'Sending request…' : 'Send purchase request'}</button>
             </form>
           </>

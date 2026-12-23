@@ -1,4 +1,4 @@
-import Link from 'next/link';
+﻿import Link from 'next/link';
 import Image from 'next/image';
 import TopOrchardists from './components/TopOrchardists';
 import HeroImage from './images/landing2.png';
@@ -93,37 +93,41 @@ export default function Home() {
 
         <section aria-labelledby="orchardists-heading" className="mx-auto max-w-7xl px-4 py-16 text-emerald-950 sm:px-6 lg:px-8">
           <div className="mb-6 flex justify-center text-center">
-            <h2 id="orchardists-heading" className="text-3xl font-semibold sm:text-4xl">Top Orchardists</h2>
+            <h2 id="orchardists-heading" className="block text-4xl font-extrabold tracking-tight text-emerald-950">Top Orchardists</h2>
           </div>
           <TopOrchardists />
         </section>
 
-        <footer className="mx-4 rounded-2xl border border-emerald-900/10 bg-gradient-to-br from-emerald-100 via-lime-50 to-white text-emerald-950 shadow-sm sm:mx-6 lg:mx-auto lg:max-w-7xl">
+        <footer className="mx-4 overflow-hidden rounded-2xl border border-emerald-900/10 bg-gradient-to-br from-emerald-100 via-lime-50 to-white text-emerald-950 shadow-sm sm:mx-6 lg:mx-auto lg:max-w-7xl">
           <div className="grid grid-cols-1 gap-8 p-6 sm:grid-cols-2 sm:p-10 lg:grid-cols-4 lg:p-12">
             <div>
-              <h2 className="text-3xl font-semibold">AppleMandi</h2>
-              <p className="mt-3 text-sm leading-6">Connecting farmers, merchants, and buyers through a smarter agricultural marketplace.</p>
+              <p className="text-xs font-bold uppercase tracking-[0.18em] text-emerald-800">Himachal harvests</p>
+              <h2 className="mt-2 text-3xl font-extrabold tracking-tight">AppleMandi</h2>
+              <p className="mt-3 max-w-xs text-sm leading-6 text-emerald-950/70">Connecting farmers, merchants, and buyers through a smarter agricultural marketplace.</p>
             </div>
             <div>
-              <h2 className="text-xl font-semibold">Quick Links</h2>
-              <div className="mt-3 flex flex-col gap-2 text-sm">
-                <Link href="/">Home</Link><Link href="/marketplace">Marketplace</Link><Link href="/predictions">Predictions</Link>
+              <h2 className="text-sm font-bold uppercase tracking-wide">Quick links</h2>
+              <div className="mt-4 flex flex-col gap-2.5 text-sm text-emerald-950/75">
+                <Link href="/" className="transition hover:text-emerald-700">Home</Link><Link href="/marketplace" className="transition hover:text-emerald-700">Marketplace</Link><Link href="/predictions" className="transition hover:text-emerald-700">Predictions</Link>
               </div>
             </div>
             <div>
-              <h2 className="text-xl font-semibold">For Merchants</h2>
-              <div className="mt-3 flex flex-col gap-2 text-sm">
-                <Link href="/onboarding">Become a Merchant</Link><Link href="/merchant/account">Merchant Account</Link><Link href="/merchant/listings/new">Add a Listing</Link><Link href="/merchant/workers">Worker Management</Link>
+              <h2 className="text-sm font-bold uppercase tracking-wide">For merchants</h2>
+              <div className="mt-4 flex flex-col gap-2.5 text-sm text-emerald-950/75">
+                <Link href="/onboarding" className="transition hover:text-emerald-700">Become a Merchant</Link><Link href="/merchant/account" className="transition hover:text-emerald-700">Merchant Account</Link><Link href="/merchant/listings/new" className="transition hover:text-emerald-700">Add a Listing</Link><Link href="/merchant/workers" className="transition hover:text-emerald-700">Worker Management</Link>
               </div>
             </div>
             <div>
-              <h2 className="text-xl font-semibold">Support</h2>
-              <div className="mt-3 flex flex-col gap-2 text-sm">
-                <Link href="/merchant/account">Account help</Link><Link href="/marketplace">Contact a merchant</Link>
+              <h2 className="text-sm font-bold uppercase tracking-wide">Support</h2>
+              <div className="mt-4 flex flex-col gap-2.5 text-sm text-emerald-950/75">
+                <Link href="/merchant/account" className="transition hover:text-emerald-700">Account help</Link><Link href="/marketplace" className="transition hover:text-emerald-700">Contact a merchant</Link>
               </div>
             </div>
           </div>
-          <div className="border-t border-black/10 px-6 py-4 text-sm sm:px-10 lg:px-12">© 2026 AppleMandi. All rights reserved.</div>
+          <div className="flex flex-col gap-2 border-t border-emerald-900/10 bg-white/35 px-6 py-4 text-xs text-emerald-950/70 sm:flex-row sm:items-center sm:justify-between sm:px-10 lg:px-12">
+            <p>&#169; 2026 AppleMandi. All rights reserved.</p>
+            <p>Built and managed by <span className="font-semibold text-emerald-900">Gunn Buckseth</span>.</p>
+          </div>
         </footer>
       </main>
     </div>

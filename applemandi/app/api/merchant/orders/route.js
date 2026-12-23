@@ -5,6 +5,7 @@ import Merchant from '@/models/Merchant';
 import Order from '@/models/Order';
 import Listing from '@/models/Listing';
 import { toApiObject } from '@/lib/mongo-json';
+import { canTransitionOrderStatus } from '@/lib/order-domain.mjs';
 
 export async function GET(request) {
   try {
@@ -35,8 +36,7 @@ export async function PATCH(request) {
     const merchantId = String(merchant._id);
     const order = await Order.findOne({ _id: orderId, merchantId });
     if (!order) return NextResponse.json({ error: 'Order not found.' }, { status: 404 });
-    const allowed = (order.status === 'PENDING' && ['ACCEPTED', 'REJECTED'].includes(status)) || (order.status === 'ACCEPTED' && status === 'COMPLETED');
-    if (!allowed) return NextResponse.json({ error: 'This order can no longer be changed to that status.' }, { status: 409 });
+    if (!canTransitionOrderStatus(order.status, status)) return NextResponse.json({ error: 'This order can no longer be changed to that status.' }, { status: 409 });
     const updated = await Order.findOneAndUpdate({ _id: orderId, merchantId, status: order.status }, { $set: { status } }, { new: true });
     if (!updated) return NextResponse.json({ error: 'The order changed. Refresh and try again.' }, { status: 409 });
     if (status === 'REJECTED') {

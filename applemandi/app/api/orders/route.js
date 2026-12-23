@@ -4,18 +4,13 @@ import Listing from '@/models/Listing';
 import Merchant from '@/models/Merchant';
 import Order from '@/models/Order';
 import { toApiObject } from '@/lib/mongo-json';
+import { calculateOrderTotal, parsePurchaseRequest } from '@/lib/order-domain.mjs';
 
 export async function POST(request) {
   try {
-    const body = await request.json();
-    const listingId = typeof body.listingId === 'string' ? body.listingId.trim() : '';
-    const buyerName = typeof body.buyerName === 'string' ? body.buyerName.trim() : '';
-    const buyerPhone = typeof body.buyerPhone === 'string' ? body.buyerPhone.trim() : '';
-    const buyerNote = typeof body.buyerNote === 'string' ? body.buyerNote.trim() : '';
-    const quantity = Number(body.quantity);
-    if (!listingId || !buyerName || buyerName.length > 100 || !/^\+?[\d\s()-]{7,20}$/.test(buyerPhone) || buyerNote.length > 1000 || !Number.isFinite(quantity) || quantity <= 0) {
-      return NextResponse.json({ error: 'Enter your name, a valid phone number, and a positive quantity.' }, { status: 400 });
-    }
+    const parsed = parsePurchaseRequest(await request.json());
+    if (!parsed.valid) return NextResponse.json({ error: parsed.error }, { status: 400 });
+    const { listingId, buyerName, buyerPhone, buyerNote, quantity } = parsed.data;
     await connectToDatabase();
     const listing = await Listing.findOneAndUpdate(
       { _id: listingId, status: 'ACTIVE', quantity: { $gte: quantity } },
@@ -32,7 +27,7 @@ export async function POST(request) {
       const order = await Order.create({
         merchantId: String(listing.merchantId), listingId: String(listing._id), buyerName, buyerPhone, buyerNote,
         variety: listing.variety, market: listing.market, grade: listing.grade, quantity, unit: listing.unit,
-        unitPrice: listing.askingPricePerUnit, totalPrice: quantity * listing.askingPricePerUnit,
+        unitPrice: listing.askingPricePerUnit, totalPrice: calculateOrderTotal(quantity, listing.askingPricePerUnit),
       });
       if (listing.quantity === 0) await Listing.updateOne({ _id: listingId, quantity: 0 }, { $set: { status: 'SOLD_OUT' } });
       return NextResponse.json({ success: true, data: { order: toApiObject(order), shopName: merchant.shopName } }, { status: 201 });

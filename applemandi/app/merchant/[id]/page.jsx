@@ -133,9 +133,13 @@ export default function MerchantPage() {
           <div className="flex justify-center sm:justify-start">
             <RatingStars rating={merchant.rating} totalReviews={merchant.totalReviews} />
           </div>
-          <button type="button" className="mt-5 rounded-xl border border-emerald-800/20 bg-white/70 px-4 py-2.5 text-sm font-semibold text-emerald-900 transition hover:bg-white">
-            Contact Now
-          </button>
+          {merchant.userId?.phone ? (
+            <a href={`tel:${merchant.userId.phone}`} className="mt-5 inline-flex rounded-xl border border-emerald-800/20 bg-white/70 px-4 py-2.5 text-sm font-semibold text-emerald-900 transition hover:bg-white">
+              Call merchant · {merchant.userId.phone}
+            </a>
+          ) : (
+            <p className="mt-5 text-sm text-emerald-950/60">Phone contact is not available.</p>
+          )}
         </div>
       </header>
 
